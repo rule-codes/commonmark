@@ -24,7 +24,7 @@ extension CommonMark.Parser {
             blocks.process(line)
         }
         let document = blocks.finish()
-        var converter = Converter(parser: self, references: blocks.references)
+        let converter = Converter(parser: self, references: blocks.references)
         return CommonMark.Document(blocks: converter.blocks(of: document))
     }
 
