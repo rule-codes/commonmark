@@ -1,6 +1,29 @@
 # commonmark
 
-Use this package when you read Markdown as the CommonMark Spec, version 0.31.2 (https://spec.commonmark.org/0.31.2/), defines it. Parse with `CommonMark.Document(parsing:)` or `CommonMark.Parser.parse(_:)`; the result is a tree of `CommonMark.Block` and `CommonMark.Inline` values. An extension of the syntax, such as GitHub Flavored Markdown or DocC directives, adds block starts through `CommonMark.Parser.Start` and `CommonMark.Parser.Block`, inline delimiters through `CommonMark.Parser.Delimiter`, and its own nodes through `CommonMark.Block.Extension` and `CommonMark.Inline.Extension`. The product `CommonMark Test Support` writes a document as the HTML of the specification's examples. To render Markdown in a page, use markdown-html-render.
+Use this package when you read Markdown as the CommonMark Spec 0.31.2 defines it, into a tree of CommonMark.Block and CommonMark.Inline values, or when you add syntax to Markdown: block starts, inline delimiters and nodes of your own.
+
+Class: standard.
+
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+
+## Install
+
+- `.package(url: "https://github.com/rule-codes/commonmark", branch: "main")`
+- `.product(name: "CommonMark", package: "commonmark")`
+- `.product(name: "CommonMark Test Support", package: "commonmark")`
+
+## Products
+
+- `CommonMark` (library)
+- `CommonMark Test Support` (library)
+
+## Platforms
+
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
 
 ## Laws
 
@@ -13,5 +36,3 @@ Use this package when you read Markdown as the CommonMark Spec, version 0.31.2 (
 - The starts of extensions are tried, in order, before CommonMark's own block starts. A start may take the last line of the open paragraph; the paragraph's earlier lines stay a paragraph.
 - A line for which an open extension block's `closes(_:)` is true closes that block and every block inside it, unless a code block or an HTML block is the innermost open block. The innermost such block is closed.
 - A delimiter of an extension follows the flanking rules of `*`. A run its `accepts(run:)` refuses is text, and an opener and a closer pair when `pairs(opener:closer:)` gives the number of characters each gives up.
-
-The test examples are taken from the CommonMark Spec and from cmark's `smart_punct.txt`, by John MacFarlane, under CC BY-SA 4.0.
