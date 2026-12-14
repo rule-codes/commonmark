@@ -1,3 +1,4 @@
+import WHATWG_HTML
 import WHATWG_HTML_Tokenizer
 
 extension CommonMark.Parser {

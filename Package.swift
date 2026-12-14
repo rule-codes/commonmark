@@ -22,7 +22,8 @@ let package = Package(
         .target(
             name: "CommonMark",
             dependencies: [
-                .product(name: "WHATWG HTML Tokenizer", package: "whatwg-html")
+                .product(name: "WHATWG HTML", package: "whatwg-html"),
+                .product(name: "WHATWG HTML Tokenizer", package: "whatwg-html"),
             ]
         ),
         .target(
