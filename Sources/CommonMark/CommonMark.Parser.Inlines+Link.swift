@@ -17,28 +17,28 @@ extension CommonMark.Parser.Inlines {
         var title: String?
         if Scan.byte(bytes, position) == .ascii.leftParenthesis,
             case let start = Link.spaces(bytes, from: position + 1),
-            let parsed = Link.destination(bytes, at: start)
+            let parsed = CommonMark.Parser.Grammar.Link.Destination().match(bytes, at: start)
         {
             let titleStart = Link.spaces(bytes, from: parsed.end)
             var titleEnd = titleStart
             var raw: ArraySlice<Byte>?
-            if titleStart != parsed.end, let candidate = Link.title(bytes, at: titleStart) {
-                raw = candidate.raw
+            if titleStart != parsed.end, let candidate = CommonMark.Parser.Grammar.Link.Title().match(bytes, at: titleStart) {
+                raw = candidate.output
                 titleEnd = candidate.end
             }
             let end = Link.spaces(bytes, from: titleEnd)
             if Scan.byte(bytes, end) == .ascii.rightParenthesis {
                 position = end + 1
-                destination = String(decoding: CommonMark.Parser.Escape.unescape(parsed.raw), as: UTF8.self)
+                destination = String(decoding: CommonMark.Parser.Escape.unescape(parsed.output), as: UTF8.self)
                 title = raw.map { String(decoding: CommonMark.Parser.Escape.unescape($0), as: UTF8.self) }
             }
         }
         if destination == nil {
             var label: ArraySlice<Byte>?
-            if let parsed = Link.label(bytes, at: position) {
+            if let parsed = CommonMark.Parser.Grammar.Link.Label().match(bytes, at: position) {
                 position = parsed.end
-                if !Scan.trimmed(Array(parsed.raw)).isEmpty {
-                    label = parsed.raw
+                if !Scan.trimmed(Array(parsed.output)).isEmpty {
+                    label = parsed.output
                 }
             } else {
                 position = initial

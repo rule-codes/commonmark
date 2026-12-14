@@ -134,8 +134,8 @@ extension CommonMark.Parser.Inlines {
         case .ascii.ampersand:
             position += 1
             if let entity = CommonMark.Parser.Escape.reference(bytes, at: position - 1) {
-                position += entity.length - 1
-                append(entity.bytes)
+                position = entity.end
+                append(entity.output)
             } else {
                 append([byte])
             }
@@ -276,7 +276,7 @@ extension CommonMark.Parser.Inlines {
             append(link)
             return
         }
-        if let end = CommonMark.Parser.HTML.inline(bytes, at: position) {
+        if let end = CommonMark.Parser.Grammar.HTML.Inline().match(bytes, at: position)?.end {
             append(.html(String(decoding: bytes[position..<end], as: UTF8.self)))
             position = end
             return
@@ -286,60 +286,17 @@ extension CommonMark.Parser.Inlines {
     }
 
     mutating func autolink() -> CommonMark.Inline? {
-        let start = position + 1
-        var index = start
-        if Scan.isLetter(Scan.byte(bytes, index)) {
-            index += 1
-            while let byte = Scan.byte(bytes, index),
-                Scan.isAlphanumeric(byte) || byte == .ascii.plusSign || byte == .ascii.period
-                    || byte == .ascii.hyphen
-            {
-                index += 1
-            }
-            let scheme = index - start
-            if scheme >= 2, scheme <= 32, Scan.byte(bytes, index) == .ascii.colon {
-                index += 1
-                while let byte = Scan.byte(bytes, index), !Scan.isControlOrSpace(byte) || byte == .ascii.del, byte != .ascii.lessThanSign,
-                    byte != .ascii.greaterThanSign
-                {
-                    index += 1
-                }
-                if Scan.byte(bytes, index) == .ascii.greaterThanSign {
-                    let uri = String(decoding: bytes[start..<index], as: UTF8.self)
-                    position = index + 1
-                    return .link(.init(destination: uri, title: nil, content: [.text(uri)]))
-                }
-            }
+        if let uri = CommonMark.Parser.Grammar.Autolink().match(bytes, at: position) {
+            let destination = String(decoding: uri.output, as: UTF8.self)
+            position = uri.end
+            return .link(.init(destination: destination, title: nil, content: [.text(destination)]))
         }
-        if let end = email(from: start) {
-            let address = String(decoding: bytes[start..<end], as: UTF8.self)
-            position = end + 1
+        if let email = CommonMark.Parser.Grammar.Autolink.Email().match(bytes, at: position) {
+            let address = String(decoding: email.output, as: UTF8.self)
+            position = email.end
             return .link(.init(destination: "mailto:" + address, title: nil, content: [.text(address)]))
         }
         return nil
-    }
-
-    func email(from start: Int) -> Int? {
-        var index = start
-        let local = [Byte](utf8: "!#$%&'*+/=?^_`{|}~-.")
-        while let byte = Scan.byte(bytes, index), Scan.isAlphanumeric(byte) || local.contains(byte) {
-            index += 1
-        }
-        guard index > start, Scan.byte(bytes, index) == .ascii.commercialAt else { return nil }
-        index += 1
-        while true {
-            guard Scan.isAlphanumeric(Scan.byte(bytes, index)) else { return nil }
-            let labelStart = index
-            while let byte = Scan.byte(bytes, index), Scan.isAlphanumeric(byte) || byte == .ascii.hyphen {
-                index += 1
-            }
-            guard index - labelStart <= 63, bytes[index - 1] != .ascii.hyphen else { return nil }
-            if Scan.byte(bytes, index) == .ascii.period {
-                index += 1
-                continue
-            }
-            return Scan.byte(bytes, index) == .ascii.greaterThanSign ? index : nil
-        }
     }
 }
 

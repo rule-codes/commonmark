@@ -96,7 +96,7 @@ extension CommonMark.Parser.Blocks {
                 if let fence {
                     var closing = 0
                     if line.indent <= 3, line.byte(at: line.nextNonspace) == fence.character {
-                        closing = Scan.closingFence(line.bytes, at: line.nextNonspace, character: fence.character)
+                        closing = CommonMark.Parser.Grammar.Fence.Closing(character: fence.character).match(line.bytes, at: line.nextNonspace)?.output ?? 0
                     }
                     if closing >= fence.length {
                         tip = finalize(container)
@@ -178,10 +178,10 @@ extension CommonMark.Parser.Blocks {
                     line.advance(by: 1, columns: true)
                 }
                 container = add(.quote, to: container)
-            } else if !indented, let heading = Scan.headingStart(line.bytes, at: line.nextNonspace) {
+            } else if !indented, let heading = CommonMark.Parser.Grammar.Heading().match(line.bytes, at: line.nextNonspace)?.output {
                 line.advance(by: line.nextNonspace + heading.length - line.offset, columns: false)
                 container = add(.heading(level: heading.level, isSetext: false), to: container)
-            } else if !indented, let fence = Scan.openingFence(line.bytes, at: line.nextNonspace) {
+            } else if !indented, let fence = CommonMark.Parser.Grammar.Fence().match(line.bytes, at: line.nextNonspace)?.output {
                 let offset = line.nextNonspace - line.offset
                 container = add(
                     .code(Node.Fence(character: fence.character, length: fence.length, offset: offset)),
@@ -189,25 +189,23 @@ extension CommonMark.Parser.Blocks {
                 )
                 line.advance(by: line.nextNonspace + fence.length - line.offset, columns: false)
             } else if !indented,
-                let type = CommonMark.Parser.HTML.blockStart(
-                    line.bytes,
-                    at: line.nextNonspace,
-                    interruptsParagraph: container.isParagraph
-                )
+                let type = CommonMark.Parser.Grammar.HTML.Block(interruptsParagraph: container.isParagraph)
+                    .match(line.bytes, at: line.nextNonspace)?.output
             {
                 container = add(.html(type), to: container)
-            } else if !indented, container.isParagraph, let level = Scan.setextLevel(line.bytes, at: line.nextNonspace) {
+            } else if !indented, container.isParagraph, let level = CommonMark.Parser.Grammar.Setext().match(line.bytes, at: line.nextNonspace)?.output {
                 if define(in: container) {
                     container.kind = .heading(level: level, isSetext: true)
                     line.advance(by: line.bytes.count - 1 - line.offset, columns: false)
                 }
             } else if !indented, !(container.isParagraph && !allMatched),
-                Scan.isThematicBreak(line.bytes, at: line.nextNonspace)
+                CommonMark.Parser.Grammar.Break().match(line.bytes, at: line.nextNonspace) != nil
             {
                 container = add(.thematicBreak, to: container)
                 line.advance(by: line.bytes.count - 1 - line.offset, columns: false)
             } else if !indented,
-                let parsed = Scan.listMarker(line.bytes, at: line.nextNonspace, interruptsParagraph: container.isParagraph)
+                let parsed = CommonMark.Parser.Grammar.List.Marker(interruptsParagraph: container.isParagraph)
+                    .match(line.bytes, at: line.nextNonspace)?.output
             {
                 var marker = parsed.marker
                 let markerIndent = line.indent

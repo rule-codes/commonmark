@@ -7,13 +7,6 @@ extension CommonMark.Parser {
 }
 
 extension CommonMark.Parser.References {
-    struct Definition {
-        let destination: String
-        let title: String?
-    }
-}
-
-extension CommonMark.Parser.References {
     typealias Scan = CommonMark.Parser.Scan
     typealias Link = CommonMark.Parser.Link
 
@@ -31,19 +24,19 @@ extension CommonMark.Parser.References {
     }
 
     mutating func defineOne(_ bytes: [Byte], at start: Int) -> Int? {
-        guard let label = Link.label(bytes, at: start),
-            Scan.trimmed(Array(label.raw)).isEmpty == false,
+        guard let label = CommonMark.Parser.Grammar.Link.Label().match(bytes, at: start),
+            Scan.trimmed(Array(label.output)).isEmpty == false,
             Scan.byte(bytes, label.end) == .ascii.colon
         else { return nil }
         var index = Link.spacesWithOneLineEnd(bytes, from: label.end + 1)
-        guard let destination = Link.destination(bytes, at: index) else { return nil }
-        if destination.raw.isEmpty, Scan.byte(bytes, index) != .ascii.lessThanSign { return nil }
+        guard let destination = CommonMark.Parser.Grammar.Link.Destination().match(bytes, at: index) else { return nil }
+        if destination.output.isEmpty, Scan.byte(bytes, index) != .ascii.lessThanSign { return nil }
         index = destination.end
         let beforeTitle = index
         index = Link.spacesWithOneLineEnd(bytes, from: index)
         var title: ArraySlice<Byte>?
-        if index != beforeTitle, let parsed = Link.title(bytes, at: index) {
-            title = parsed.raw
+        if index != beforeTitle, let parsed = CommonMark.Parser.Grammar.Link.Title().match(bytes, at: index) {
+            title = parsed.output
             index = parsed.end
         } else {
             index = beforeTitle
@@ -54,9 +47,9 @@ extension CommonMark.Parser.References {
             end = lineEnd(bytes, from: beforeTitle)
         }
         guard let end else { return nil }
-        if let key = Link.normalized(label.raw), definitions[key] == nil {
+        if let key = Link.normalized(label.output), definitions[key] == nil {
             definitions[key] = Definition(
-                destination: String(decoding: CommonMark.Parser.Escape.unescape(destination.raw), as: UTF8.self),
+                destination: String(decoding: CommonMark.Parser.Escape.unescape(destination.output), as: UTF8.self),
                 title: title.map { String(decoding: CommonMark.Parser.Escape.unescape($0), as: UTF8.self) }
             )
         }
