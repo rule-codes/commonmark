@@ -46,12 +46,15 @@ extension CommonMark.HTML {
                 Self.newline(&output)
                 output += "<p>" + render(content) + "</p>\n"
             }
+
         case .heading(let heading):
             Self.newline(&output)
             output += "<h\(heading.level)>" + render(heading.content) + "</h\(heading.level)>\n"
+
         case .thematicBreak:
             Self.newline(&output)
             output += "<hr />\n"
+
         case .code(let code):
             Self.newline(&output)
             output += "<pre><code"
@@ -59,10 +62,12 @@ extension CommonMark.HTML {
                 output += " class=\"language-" + Self.escape(String(language)) + "\""
             }
             output += ">" + Self.escape(code.text) + "</code></pre>\n"
+
         case .html(let html):
             Self.newline(&output)
             output += raw(html)
             Self.newline(&output)
+
         case .quote(let blocks):
             Self.newline(&output)
             output += "<blockquote>\n"
@@ -71,11 +76,13 @@ extension CommonMark.HTML {
             }
             Self.newline(&output)
             output += "</blockquote>\n"
+
         case .list(let list):
             Self.newline(&output)
             switch list.kind {
             case .bullet:
                 output += "<ul>\n"
+
             case .ordered(let start):
                 output += start == 1 ? "<ol>\n" : "<ol start=\"\(start)\">\n"
             }
@@ -93,6 +100,7 @@ extension CommonMark.HTML {
             } else {
                 output += "</ol>\n"
             }
+
         case .extension(let node):
             Self.newline(&output)
             output += self.block(node, self)
@@ -111,18 +119,23 @@ extension CommonMark.HTML {
         switch inline {
         case .text(let text):
             return Self.escape(text)
+
         case .code(let code):
             return "<code>" + Self.escape(code) + "</code>"
+
         case .emphasis(let content):
             return "<em>" + render(content) + "</em>"
+
         case .strong(let content):
             return "<strong>" + render(content) + "</strong>"
+
         case .link(let link):
             var open = "<a href=\"" + Self.escape(href: link.destination) + "\""
             if let title = link.title {
                 open += " title=\"" + Self.escape(title) + "\""
             }
             return open + ">" + render(link.content) + "</a>"
+
         case .image(let image):
             var tag = "<img src=\"" + Self.escape(href: image.source) + "\" alt=\""
             tag += Self.escape(image.description.plainText) + "\""
@@ -130,12 +143,16 @@ extension CommonMark.HTML {
                 tag += " title=\"" + Self.escape(title) + "\""
             }
             return tag + " />"
+
         case .html(let html):
             return raw(html)
+
         case .softBreak:
             return "\n"
+
         case .lineBreak:
             return "<br />\n"
+
         case .extension(let node):
             return self.inline(node, self)
         }

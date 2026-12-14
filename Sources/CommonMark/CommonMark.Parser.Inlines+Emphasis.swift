@@ -30,14 +30,14 @@ extension CommonMark.Parser.Inlines {
             canOpen = left
             canClose = right
         }
-        let text: [UInt8]
-        if character == UInt8(ascii: "'") {
-            text = Array("\u{2019}".utf8)
-        } else if character == UInt8(ascii: "\"") {
-            text = Array((canClose ? "\u{201D}" : "\u{201C}").utf8)
-        } else {
-            text = Array(bytes[start..<position])
-        }
+        let text: [UInt8] =
+            if character == UInt8(ascii: "'") {
+                Array("\u{2019}".utf8)
+            } else if character == UInt8(ascii: "\"") {
+                Array((canClose ? "\u{201D}" : "\u{201C}").utf8)
+            } else {
+                Array(bytes[start..<position])
+            }
         let piece = append(text)
         let rule = character == UInt8(ascii: "*") || character == UInt8(ascii: "_") || isQuote ? nil : rule(for: character)
         if let rule, !rule.accepts(run: count) {
@@ -103,11 +103,7 @@ extension CommonMark.Parser.Inlines {
                 }
                 opener = candidate.previous
             }
-            if found, let opener {
-                closer = match(opener: opener, closer: current, used: used)
-            } else {
-                closer = current.next
-            }
+            closer = if found, let opener { match(opener: opener, closer: current, used: used) } else { current.next }
             if !found {
                 if let previous = current.previous {
                     openersBottom[key] = previous
@@ -153,5 +149,54 @@ extension CommonMark.Parser.Inlines {
             return next
         }
         return closer
+    }
+
+    mutating func removeQuote(_ run: Run) {
+        run.previous?.next = run.next
+        if let next = run.next {
+            next.previous = run.previous
+        } else {
+            quotes = run.previous
+        }
+    }
+
+    mutating func processQuotes(bottom: Run?) {
+        var openersBottom: [UInt8: Run] = [:]
+        var closer = quotes
+        while let current = closer, current.previous !== bottom {
+            closer = current.previous
+        }
+        while let current = closer {
+            closer = current.next
+            guard current.canClose else { continue }
+            let isSingle = current.character == UInt8(ascii: "'")
+            var opener = current.previous
+            while let candidate = opener, candidate !== bottom, candidate !== openersBottom[current.character] {
+                if candidate.canOpen, candidate.character == current.character { break }
+                opener = candidate.previous
+            }
+            if let candidate = opener, candidate === bottom || candidate === openersBottom[current.character] {
+                opener = nil
+            }
+            current.piece.text = Array((isSingle ? "\u{2019}" : "\u{201D}").utf8)
+            if let opener {
+                opener.piece.text = Array((isSingle ? "\u{2018}" : "\u{201C}").utf8)
+                var between = current.previous
+                while let run = between, run !== opener {
+                    between = run.previous
+                    removeQuote(run)
+                }
+                removeQuote(opener)
+                removeQuote(current)
+            } else {
+                openersBottom[current.character] = current.previous
+                if !current.canOpen {
+                    removeQuote(current)
+                }
+            }
+        }
+        while let current = quotes, current !== bottom {
+            removeQuote(current)
+        }
     }
 }

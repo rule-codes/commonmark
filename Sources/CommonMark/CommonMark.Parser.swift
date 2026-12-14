@@ -42,14 +42,17 @@ extension CommonMark.Parser {
                 current.append(0x0A)
                 lines.append(current)
                 current = []
+
             case 0x0D:
                 current.append(0x0A)
                 lines.append(current)
                 current = []
                 previousWasReturn = true
                 continue
+
             case 0x00:
                 current.append(contentsOf: [0xEF, 0xBF, 0xBD])
+
             default:
                 current.append(byte)
             }

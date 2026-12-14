@@ -132,8 +132,10 @@ extension CommonMark.Parser.Blocks {
                 switch result {
                 case .matched:
                     break
+
                 case .unmatched:
                     matched = false
+
                 case .closed:
                     while tip !== container {
                         tip = finalize(tip)
@@ -301,10 +303,13 @@ extension CommonMark.Parser.Blocks {
         switch container.kind {
         case .quote, .heading, .thematicBreak:
             lastLineBlank = false
+
         case .code(let fence) where fence != nil:
             lastLineBlank = false
+
         case .item where container.children.isEmpty && container.startLine == lineNumber:
             lastLineBlank = false
+
         default:
             lastLineBlank = line.isBlank
         }

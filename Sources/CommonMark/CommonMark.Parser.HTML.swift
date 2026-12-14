@@ -78,6 +78,7 @@ extension CommonMark.Parser.HTML {
         switch type {
         case 1:
             return ["</script>", "</pre>", "</style>", "</textarea>"].contains { contains(bytes, from: start, $0, ignoringCase: true) }
+
         case 2: return contains(bytes, from: start, "-->")
         case 3: return contains(bytes, from: start, "?>")
         case 4: return contains(bytes, from: start, ">")
@@ -102,8 +103,10 @@ extension CommonMark.Parser.HTML {
         switch Scan.byte(bytes, start + 1) {
         case UInt8(ascii: "/"):
             return closingTag(bytes, at: start)
+
         case UInt8(ascii: "?"):
             return until(bytes, from: start + 2, "?>")
+
         case UInt8(ascii: "!"):
             if starts(bytes, at: start, with: "<!--") {
                 if starts(bytes, at: start + 4, with: ">") { return start + 5 }
@@ -117,6 +120,7 @@ extension CommonMark.Parser.HTML {
                 return until(bytes, from: start + 3, ">")
             }
             return nil
+
         default:
             return openTag(bytes, at: start)
         }

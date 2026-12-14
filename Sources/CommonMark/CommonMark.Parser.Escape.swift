@@ -73,14 +73,8 @@ extension CommonMark.Parser.Escape {
     }
 
     static func encode(_ value: Int) -> [UInt8] {
-        let scalar: Unicode.Scalar
-        if value == 0 {
-            scalar = "\u{FFFD}"
-        } else if let valid = Unicode.Scalar(UInt32(clamping: value)) {
-            scalar = valid
-        } else {
-            scalar = "\u{FFFD}"
-        }
+        let scalar: Unicode.Scalar =
+            if value != 0, let valid = Unicode.Scalar(UInt32(clamping: value)) { valid } else { "\u{FFFD}" }
         return Array(String(Character(scalar)).utf8)
     }
 }

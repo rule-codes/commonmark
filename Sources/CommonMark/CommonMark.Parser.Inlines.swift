@@ -104,8 +104,10 @@ extension CommonMark.Parser.Inlines {
         case 0x0A, UInt8(ascii: "`"), UInt8(ascii: "\\"), UInt8(ascii: "&"), UInt8(ascii: "<"),
             UInt8(ascii: "*"), UInt8(ascii: "_"), UInt8(ascii: "["), UInt8(ascii: "]"), UInt8(ascii: "!"):
             return true
+
         case UInt8(ascii: "'"), UInt8(ascii: "\""), UInt8(ascii: "-"), UInt8(ascii: "."):
             return isSmart
+
         default:
             return rule(for: byte) != nil
         }
@@ -120,10 +122,13 @@ extension CommonMark.Parser.Inlines {
         switch byte {
         case 0x0A:
             newline()
+
         case UInt8(ascii: "`"):
             codeSpan()
+
         case UInt8(ascii: "\\"):
             backslash()
+
         case UInt8(ascii: "&"):
             position += 1
             if let entity = CommonMark.Parser.Escape.reference(bytes, at: position - 1) {
@@ -132,16 +137,21 @@ extension CommonMark.Parser.Inlines {
             } else {
                 append([byte])
             }
+
         case UInt8(ascii: "<"):
             angle()
+
         case UInt8(ascii: "*"), UInt8(ascii: "_"):
             delimiter(byte)
+
         case UInt8(ascii: "'") where isSmart, UInt8(ascii: "\"") where isSmart:
             delimiter(byte)
+
         case UInt8(ascii: "["):
             position += 1
             let piece = append([byte])
             push(Bracket(piece: piece, isImage: false, position: position, delimiter: top, quote: quotes))
+
         case UInt8(ascii: "!"):
             position += 1
             if Scan.byte(bytes, position) == UInt8(ascii: "[") {
@@ -151,12 +161,16 @@ extension CommonMark.Parser.Inlines {
             } else {
                 append([byte])
             }
+
         case UInt8(ascii: "]"):
             closeBracket()
+
         case UInt8(ascii: "-") where isSmart:
             hyphens()
+
         case UInt8(ascii: ".") where isSmart:
             period()
+
         default:
             if rule(for: byte) != nil {
                 delimiter(byte)

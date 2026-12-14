@@ -50,6 +50,7 @@ extension CommonMark.Parser.Unicode {
             .initialPunctuation, .finalPunctuation, .otherPunctuation,
             .mathSymbol, .currencySymbol, .modifierSymbol, .otherSymbol:
             return true
+
         default:
             return false
         }

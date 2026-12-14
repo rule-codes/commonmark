@@ -13,9 +13,21 @@ extension Specification {
         .init(number: 9, section: "Tabs", markdown: " - foo\n   - bar\n\t - baz\n", html: "<ul>\n<li>foo\n<ul>\n<li>bar\n<ul>\n<li>baz</li>\n</ul>\n</li>\n</ul>\n</li>\n</ul>\n"),
         .init(number: 10, section: "Tabs", markdown: "#\tFoo\n", html: "<h1>Foo</h1>\n"),
         .init(number: 11, section: "Tabs", markdown: "*\t*\t*\t\n", html: "<hr />\n"),
-        .init(number: 12, section: "Backslash escapes", markdown: "\\!\\\"\\#\\$\\%\\&\\'\\(\\)\\*\\+\\,\\-\\.\\/\\:\\;\\<\\=\\>\\?\\@\\[\\\\\\]\\^\\_\\`\\{\\|\\}\\~\n", html: "<p>!&quot;#$%&amp;'()*+,-./:;&lt;=&gt;?@[\\]^_`{|}~</p>\n"),
+        .init(
+            number: 12,
+            section: "Backslash escapes",
+            markdown: "\\!\\\"\\#\\$\\%\\&\\'\\(\\)\\*\\+\\,\\-\\.\\/\\:\\;\\<\\=\\>\\?\\@\\[\\\\\\]\\^\\_\\`\\{\\|\\}\\~\n",
+            html: "<p>!&quot;#$%&amp;'()*+,-./:;&lt;=&gt;?@[\\]^_`{|}~</p>\n"
+        ),
         .init(number: 13, section: "Backslash escapes", markdown: "\\\t\\A\\a\\ \\3\\φ\\«\n", html: "<p>\\\t\\A\\a\\ \\3\\φ\\«</p>\n"),
-        .init(number: 14, section: "Backslash escapes", markdown: "\\*not emphasized*\n\\<br/> not a tag\n\\[not a link](/foo)\n\\`not code`\n1\\. not a list\n\\* not a list\n\\# not a heading\n\\[foo]: /url \"not a reference\"\n\\&ouml; not a character entity\n", html: "<p>*not emphasized*\n&lt;br/&gt; not a tag\n[not a link](/foo)\n`not code`\n1. not a list\n* not a list\n# not a heading\n[foo]: /url &quot;not a reference&quot;\n&amp;ouml; not a character entity</p>\n"),
+        .init(
+            number: 14,
+            section: "Backslash escapes",
+            markdown:
+                "\\*not emphasized*\n\\<br/> not a tag\n\\[not a link](/foo)\n\\`not code`\n1\\. not a list\n\\* not a list\n\\# not a heading\n\\[foo]: /url \"not a reference\"\n\\&ouml; not a character entity\n",
+            html:
+                "<p>*not emphasized*\n&lt;br/&gt; not a tag\n[not a link](/foo)\n`not code`\n1. not a list\n* not a list\n# not a heading\n[foo]: /url &quot;not a reference&quot;\n&amp;ouml; not a character entity</p>\n"
+        ),
         .init(number: 15, section: "Backslash escapes", markdown: "\\\\*emphasis*\n", html: "<p>\\<em>emphasis</em></p>\n"),
         .init(number: 16, section: "Backslash escapes", markdown: "foo\\\nbar\n", html: "<p>foo<br />\nbar</p>\n"),
         .init(number: 17, section: "Backslash escapes", markdown: "`` \\[\\` ``\n", html: "<p><code>\\[\\`</code></p>\n"),
@@ -26,15 +38,30 @@ extension Specification {
         .init(number: 22, section: "Backslash escapes", markdown: "[foo](/bar\\* \"ti\\*tle\")\n", html: "<p><a href=\"/bar*\" title=\"ti*tle\">foo</a></p>\n"),
         .init(number: 23, section: "Backslash escapes", markdown: "[foo]\n\n[foo]: /bar\\* \"ti\\*tle\"\n", html: "<p><a href=\"/bar*\" title=\"ti*tle\">foo</a></p>\n"),
         .init(number: 24, section: "Backslash escapes", markdown: "``` foo\\+bar\nfoo\n```\n", html: "<pre><code class=\"language-foo+bar\">foo\n</code></pre>\n"),
-        .init(number: 25, section: "Entity and numeric character references", markdown: "&nbsp; &amp; &copy; &AElig; &Dcaron;\n&frac34; &HilbertSpace; &DifferentialD;\n&ClockwiseContourIntegral; &ngE;\n", html: "<p>  &amp; © Æ Ď\n¾ ℋ ⅆ\n∲ ≧̸</p>\n"),
+        .init(
+            number: 25,
+            section: "Entity and numeric character references",
+            markdown: "&nbsp; &amp; &copy; &AElig; &Dcaron;\n&frac34; &HilbertSpace; &DifferentialD;\n&ClockwiseContourIntegral; &ngE;\n",
+            html: "<p>  &amp; © Æ Ď\n¾ ℋ ⅆ\n∲ ≧̸</p>\n"
+        ),
         .init(number: 26, section: "Entity and numeric character references", markdown: "&#35; &#1234; &#992; &#0;\n", html: "<p># Ӓ Ϡ �</p>\n"),
         .init(number: 27, section: "Entity and numeric character references", markdown: "&#X22; &#XD06; &#xcab;\n", html: "<p>&quot; ആ ಫ</p>\n"),
-        .init(number: 28, section: "Entity and numeric character references", markdown: "&nbsp &x; &#; &#x;\n&#87654321;\n&#abcdef0;\n&ThisIsNotDefined; &hi?;\n", html: "<p>&amp;nbsp &amp;x; &amp;#; &amp;#x;\n&amp;#87654321;\n&amp;#abcdef0;\n&amp;ThisIsNotDefined; &amp;hi?;</p>\n"),
+        .init(
+            number: 28,
+            section: "Entity and numeric character references",
+            markdown: "&nbsp &x; &#; &#x;\n&#87654321;\n&#abcdef0;\n&ThisIsNotDefined; &hi?;\n",
+            html: "<p>&amp;nbsp &amp;x; &amp;#; &amp;#x;\n&amp;#87654321;\n&amp;#abcdef0;\n&amp;ThisIsNotDefined; &amp;hi?;</p>\n"
+        ),
         .init(number: 29, section: "Entity and numeric character references", markdown: "&copy\n", html: "<p>&amp;copy</p>\n"),
         .init(number: 30, section: "Entity and numeric character references", markdown: "&MadeUpEntity;\n", html: "<p>&amp;MadeUpEntity;</p>\n"),
         .init(number: 31, section: "Entity and numeric character references", markdown: "<a href=\"&ouml;&ouml;.html\">\n", html: "<a href=\"&ouml;&ouml;.html\">\n"),
         .init(number: 32, section: "Entity and numeric character references", markdown: "[foo](/f&ouml;&ouml; \"f&ouml;&ouml;\")\n", html: "<p><a href=\"/f%C3%B6%C3%B6\" title=\"föö\">foo</a></p>\n"),
-        .init(number: 33, section: "Entity and numeric character references", markdown: "[foo]\n\n[foo]: /f&ouml;&ouml; \"f&ouml;&ouml;\"\n", html: "<p><a href=\"/f%C3%B6%C3%B6\" title=\"föö\">foo</a></p>\n"),
+        .init(
+            number: 33,
+            section: "Entity and numeric character references",
+            markdown: "[foo]\n\n[foo]: /f&ouml;&ouml; \"f&ouml;&ouml;\"\n",
+            html: "<p><a href=\"/f%C3%B6%C3%B6\" title=\"föö\">foo</a></p>\n"
+        ),
         .init(number: 34, section: "Entity and numeric character references", markdown: "``` f&ouml;&ouml;\nfoo\n```\n", html: "<pre><code class=\"language-föö\">foo\n</code></pre>\n"),
         .init(number: 35, section: "Entity and numeric character references", markdown: "`f&ouml;&ouml;`\n", html: "<p><code>f&amp;ouml;&amp;ouml;</code></p>\n"),
         .init(number: 36, section: "Entity and numeric character references", markdown: "    f&ouml;f&ouml;\n", html: "<pre><code>f&amp;ouml;f&amp;ouml;\n</code></pre>\n"),
@@ -63,7 +90,12 @@ extension Specification {
         .init(number: 59, section: "Thematic breaks", markdown: "Foo\n---\nbar\n", html: "<h2>Foo</h2>\n<p>bar</p>\n"),
         .init(number: 60, section: "Thematic breaks", markdown: "* Foo\n* * *\n* Bar\n", html: "<ul>\n<li>Foo</li>\n</ul>\n<hr />\n<ul>\n<li>Bar</li>\n</ul>\n"),
         .init(number: 61, section: "Thematic breaks", markdown: "- Foo\n- * * *\n", html: "<ul>\n<li>Foo</li>\n<li>\n<hr />\n</li>\n</ul>\n"),
-        .init(number: 62, section: "ATX headings", markdown: "# foo\n## foo\n### foo\n#### foo\n##### foo\n###### foo\n", html: "<h1>foo</h1>\n<h2>foo</h2>\n<h3>foo</h3>\n<h4>foo</h4>\n<h5>foo</h5>\n<h6>foo</h6>\n"),
+        .init(
+            number: 62,
+            section: "ATX headings",
+            markdown: "# foo\n## foo\n### foo\n#### foo\n##### foo\n###### foo\n",
+            html: "<h1>foo</h1>\n<h2>foo</h2>\n<h3>foo</h3>\n<h4>foo</h4>\n<h5>foo</h5>\n<h6>foo</h6>\n"
+        ),
         .init(number: 63, section: "ATX headings", markdown: "####### foo\n", html: "<p>####### foo</p>\n"),
         .init(number: 64, section: "ATX headings", markdown: "#5 bolt\n\n#hashtag\n", html: "<p>#5 bolt</p>\n<p>#hashtag</p>\n"),
         .init(number: 65, section: "ATX headings", markdown: "\\## foo\n", html: "<p>## foo</p>\n"),
@@ -92,7 +124,12 @@ extension Specification {
         .init(number: 88, section: "Setext headings", markdown: "Foo\n= =\n\nFoo\n--- -\n", html: "<p>Foo\n= =</p>\n<p>Foo</p>\n<hr />\n"),
         .init(number: 89, section: "Setext headings", markdown: "Foo  \n-----\n", html: "<h2>Foo</h2>\n"),
         .init(number: 90, section: "Setext headings", markdown: "Foo\\\n----\n", html: "<h2>Foo\\</h2>\n"),
-        .init(number: 91, section: "Setext headings", markdown: "`Foo\n----\n`\n\n<a title=\"a lot\n---\nof dashes\"/>\n", html: "<h2>`Foo</h2>\n<p>`</p>\n<h2>&lt;a title=&quot;a lot</h2>\n<p>of dashes&quot;/&gt;</p>\n"),
+        .init(
+            number: 91,
+            section: "Setext headings",
+            markdown: "`Foo\n----\n`\n\n<a title=\"a lot\n---\nof dashes\"/>\n",
+            html: "<h2>`Foo</h2>\n<p>`</p>\n<h2>&lt;a title=&quot;a lot</h2>\n<p>of dashes&quot;/&gt;</p>\n"
+        ),
         .init(number: 92, section: "Setext headings", markdown: "> Foo\n---\n", html: "<blockquote>\n<p>Foo</p>\n</blockquote>\n<hr />\n"),
         .init(number: 93, section: "Setext headings", markdown: "> foo\nbar\n===\n", html: "<blockquote>\n<p>foo\nbar\n===</p>\n</blockquote>\n"),
         .init(number: 94, section: "Setext headings", markdown: "- Foo\n---\n", html: "<ul>\n<li>Foo</li>\n</ul>\n<hr />\n"),
@@ -116,7 +153,12 @@ extension Specification {
         .init(number: 112, section: "Indented code blocks", markdown: "    chunk1\n      \n      chunk2\n", html: "<pre><code>chunk1\n  \n  chunk2\n</code></pre>\n"),
         .init(number: 113, section: "Indented code blocks", markdown: "Foo\n    bar\n\n", html: "<p>Foo\nbar</p>\n"),
         .init(number: 114, section: "Indented code blocks", markdown: "    foo\nbar\n", html: "<pre><code>foo\n</code></pre>\n<p>bar</p>\n"),
-        .init(number: 115, section: "Indented code blocks", markdown: "# Heading\n    foo\nHeading\n------\n    foo\n----\n", html: "<h1>Heading</h1>\n<pre><code>foo\n</code></pre>\n<h2>Heading</h2>\n<pre><code>foo\n</code></pre>\n<hr />\n"),
+        .init(
+            number: 115,
+            section: "Indented code blocks",
+            markdown: "# Heading\n    foo\nHeading\n------\n    foo\n----\n",
+            html: "<h1>Heading</h1>\n<pre><code>foo\n</code></pre>\n<h2>Heading</h2>\n<pre><code>foo\n</code></pre>\n<hr />\n"
+        ),
         .init(number: 116, section: "Indented code blocks", markdown: "        foo\n    bar\n", html: "<pre><code>    foo\nbar\n</code></pre>\n"),
         .init(number: 117, section: "Indented code blocks", markdown: "\n    \n    foo\n    \n\n", html: "<pre><code>foo\n</code></pre>\n"),
         .init(number: 118, section: "Indented code blocks", markdown: "    foo  \n", html: "<pre><code>foo  \n</code></pre>\n"),
@@ -143,14 +185,34 @@ extension Specification {
         .init(number: 139, section: "Fenced code blocks", markdown: "~~~~~~\naaa\n~~~ ~~\n", html: "<pre><code>aaa\n~~~ ~~\n</code></pre>\n"),
         .init(number: 140, section: "Fenced code blocks", markdown: "foo\n```\nbar\n```\nbaz\n", html: "<p>foo</p>\n<pre><code>bar\n</code></pre>\n<p>baz</p>\n"),
         .init(number: 141, section: "Fenced code blocks", markdown: "foo\n---\n~~~\nbar\n~~~\n# baz\n", html: "<h2>foo</h2>\n<pre><code>bar\n</code></pre>\n<h1>baz</h1>\n"),
-        .init(number: 142, section: "Fenced code blocks", markdown: "```ruby\ndef foo(x)\n  return 3\nend\n```\n", html: "<pre><code class=\"language-ruby\">def foo(x)\n  return 3\nend\n</code></pre>\n"),
-        .init(number: 143, section: "Fenced code blocks", markdown: "~~~~    ruby startline=3 $%@#$\ndef foo(x)\n  return 3\nend\n~~~~~~~\n", html: "<pre><code class=\"language-ruby\">def foo(x)\n  return 3\nend\n</code></pre>\n"),
+        .init(
+            number: 142,
+            section: "Fenced code blocks",
+            markdown: "```ruby\ndef foo(x)\n  return 3\nend\n```\n",
+            html: "<pre><code class=\"language-ruby\">def foo(x)\n  return 3\nend\n</code></pre>\n"
+        ),
+        .init(
+            number: 143,
+            section: "Fenced code blocks",
+            markdown: "~~~~    ruby startline=3 $%@#$\ndef foo(x)\n  return 3\nend\n~~~~~~~\n",
+            html: "<pre><code class=\"language-ruby\">def foo(x)\n  return 3\nend\n</code></pre>\n"
+        ),
         .init(number: 144, section: "Fenced code blocks", markdown: "````;\n````\n", html: "<pre><code class=\"language-;\"></code></pre>\n"),
         .init(number: 145, section: "Fenced code blocks", markdown: "``` aa ```\nfoo\n", html: "<p><code>aa</code>\nfoo</p>\n"),
         .init(number: 146, section: "Fenced code blocks", markdown: "~~~ aa ``` ~~~\nfoo\n~~~\n", html: "<pre><code class=\"language-aa\">foo\n</code></pre>\n"),
         .init(number: 147, section: "Fenced code blocks", markdown: "```\n``` aaa\n```\n", html: "<pre><code>``` aaa\n</code></pre>\n"),
-        .init(number: 148, section: "HTML blocks", markdown: "<table><tr><td>\n<pre>\n**Hello**,\n\n_world_.\n</pre>\n</td></tr></table>\n", html: "<table><tr><td>\n<pre>\n**Hello**,\n<p><em>world</em>.\n</pre></p>\n</td></tr></table>\n"),
-        .init(number: 149, section: "HTML blocks", markdown: "<table>\n  <tr>\n    <td>\n           hi\n    </td>\n  </tr>\n</table>\n\nokay.\n", html: "<table>\n  <tr>\n    <td>\n           hi\n    </td>\n  </tr>\n</table>\n<p>okay.</p>\n"),
+        .init(
+            number: 148,
+            section: "HTML blocks",
+            markdown: "<table><tr><td>\n<pre>\n**Hello**,\n\n_world_.\n</pre>\n</td></tr></table>\n",
+            html: "<table><tr><td>\n<pre>\n**Hello**,\n<p><em>world</em>.\n</pre></p>\n</td></tr></table>\n"
+        ),
+        .init(
+            number: 149,
+            section: "HTML blocks",
+            markdown: "<table>\n  <tr>\n    <td>\n           hi\n    </td>\n  </tr>\n</table>\n\nokay.\n",
+            html: "<table>\n  <tr>\n    <td>\n           hi\n    </td>\n  </tr>\n</table>\n<p>okay.</p>\n"
+        ),
         .init(number: 150, section: "HTML blocks", markdown: " <div>\n  *hello*\n         <foo><a>\n", html: " <div>\n  *hello*\n         <foo><a>\n"),
         .init(number: 151, section: "HTML blocks", markdown: "</div>\n*foo*\n", html: "</div>\n*foo*\n"),
         .init(number: 152, section: "HTML blocks", markdown: "<DIV CLASS=\"foo\">\n\n*Markdown*\n\n</DIV>\n", html: "<DIV CLASS=\"foo\">\n<p><em>Markdown</em></p>\n</DIV>\n"),
@@ -170,10 +232,25 @@ extension Specification {
         .init(number: 166, section: "HTML blocks", markdown: "<del>\n*foo*\n</del>\n", html: "<del>\n*foo*\n</del>\n"),
         .init(number: 167, section: "HTML blocks", markdown: "<del>\n\n*foo*\n\n</del>\n", html: "<del>\n<p><em>foo</em></p>\n</del>\n"),
         .init(number: 168, section: "HTML blocks", markdown: "<del>*foo*</del>\n", html: "<p><del><em>foo</em></del></p>\n"),
-        .init(number: 169, section: "HTML blocks", markdown: "<pre language=\"haskell\"><code>\nimport Text.HTML.TagSoup\n\nmain :: IO ()\nmain = print $ parseTags tags\n</code></pre>\nokay\n", html: "<pre language=\"haskell\"><code>\nimport Text.HTML.TagSoup\n\nmain :: IO ()\nmain = print $ parseTags tags\n</code></pre>\n<p>okay</p>\n"),
-        .init(number: 170, section: "HTML blocks", markdown: "<script type=\"text/javascript\">\n// JavaScript example\n\ndocument.getElementById(\"demo\").innerHTML = \"Hello JavaScript!\";\n</script>\nokay\n", html: "<script type=\"text/javascript\">\n// JavaScript example\n\ndocument.getElementById(\"demo\").innerHTML = \"Hello JavaScript!\";\n</script>\n<p>okay</p>\n"),
+        .init(
+            number: 169,
+            section: "HTML blocks",
+            markdown: "<pre language=\"haskell\"><code>\nimport Text.HTML.TagSoup\n\nmain :: IO ()\nmain = print $ parseTags tags\n</code></pre>\nokay\n",
+            html: "<pre language=\"haskell\"><code>\nimport Text.HTML.TagSoup\n\nmain :: IO ()\nmain = print $ parseTags tags\n</code></pre>\n<p>okay</p>\n"
+        ),
+        .init(
+            number: 170,
+            section: "HTML blocks",
+            markdown: "<script type=\"text/javascript\">\n// JavaScript example\n\ndocument.getElementById(\"demo\").innerHTML = \"Hello JavaScript!\";\n</script>\nokay\n",
+            html: "<script type=\"text/javascript\">\n// JavaScript example\n\ndocument.getElementById(\"demo\").innerHTML = \"Hello JavaScript!\";\n</script>\n<p>okay</p>\n"
+        ),
         .init(number: 171, section: "HTML blocks", markdown: "<textarea>\n\n*foo*\n\n_bar_\n\n</textarea>\n", html: "<textarea>\n\n*foo*\n\n_bar_\n\n</textarea>\n"),
-        .init(number: 172, section: "HTML blocks", markdown: "<style\n  type=\"text/css\">\nh1 {color:red;}\n\np {color:blue;}\n</style>\nokay\n", html: "<style\n  type=\"text/css\">\nh1 {color:red;}\n\np {color:blue;}\n</style>\n<p>okay</p>\n"),
+        .init(
+            number: 172,
+            section: "HTML blocks",
+            markdown: "<style\n  type=\"text/css\">\nh1 {color:red;}\n\np {color:blue;}\n</style>\nokay\n",
+            html: "<style\n  type=\"text/css\">\nh1 {color:red;}\n\np {color:blue;}\n</style>\n<p>okay</p>\n"
+        ),
         .init(number: 173, section: "HTML blocks", markdown: "<style\n  type=\"text/css\">\n\nfoo\n", html: "<style\n  type=\"text/css\">\n\nfoo\n"),
         .init(number: 174, section: "HTML blocks", markdown: "> <div>\n> foo\n\nbar\n", html: "<blockquote>\n<div>\nfoo\n</blockquote>\n<p>bar</p>\n"),
         .init(number: 175, section: "HTML blocks", markdown: "- <div>\n- foo\n", html: "<ul>\n<li>\n<div>\n</li>\n<li>foo</li>\n</ul>\n"),
@@ -183,7 +260,12 @@ extension Specification {
         .init(number: 179, section: "HTML blocks", markdown: "<!-- Foo\n\nbar\n   baz -->\nokay\n", html: "<!-- Foo\n\nbar\n   baz -->\n<p>okay</p>\n"),
         .init(number: 180, section: "HTML blocks", markdown: "<?php\n\n  echo '>';\n\n?>\nokay\n", html: "<?php\n\n  echo '>';\n\n?>\n<p>okay</p>\n"),
         .init(number: 181, section: "HTML blocks", markdown: "<!DOCTYPE html>\n", html: "<!DOCTYPE html>\n"),
-        .init(number: 182, section: "HTML blocks", markdown: "<![CDATA[\nfunction matchwo(a,b)\n{\n  if (a < b && a < 0) then {\n    return 1;\n\n  } else {\n\n    return 0;\n  }\n}\n]]>\nokay\n", html: "<![CDATA[\nfunction matchwo(a,b)\n{\n  if (a < b && a < 0) then {\n    return 1;\n\n  } else {\n\n    return 0;\n  }\n}\n]]>\n<p>okay</p>\n"),
+        .init(
+            number: 182,
+            section: "HTML blocks",
+            markdown: "<![CDATA[\nfunction matchwo(a,b)\n{\n  if (a < b && a < 0) then {\n    return 1;\n\n  } else {\n\n    return 0;\n  }\n}\n]]>\nokay\n",
+            html: "<![CDATA[\nfunction matchwo(a,b)\n{\n  if (a < b && a < 0) then {\n    return 1;\n\n  } else {\n\n    return 0;\n  }\n}\n]]>\n<p>okay</p>\n"
+        ),
         .init(number: 183, section: "HTML blocks", markdown: "  <!-- foo -->\n\n    <!-- foo -->\n", html: "  <!-- foo -->\n<pre><code>&lt;!-- foo --&gt;\n</code></pre>\n"),
         .init(number: 184, section: "HTML blocks", markdown: "  <div>\n\n    <div>\n", html: "  <div>\n<pre><code>&lt;div&gt;\n</code></pre>\n"),
         .init(number: 185, section: "HTML blocks", markdown: "Foo\n<div>\nbar\n</div>\n", html: "<p>Foo</p>\n<div>\nbar\n</div>\n"),
@@ -192,18 +274,48 @@ extension Specification {
         .init(number: 188, section: "HTML blocks", markdown: "<div>\n\n*Emphasized* text.\n\n</div>\n", html: "<div>\n<p><em>Emphasized</em> text.</p>\n</div>\n"),
         .init(number: 189, section: "HTML blocks", markdown: "<div>\n*Emphasized* text.\n</div>\n", html: "<div>\n*Emphasized* text.\n</div>\n"),
         .init(number: 190, section: "HTML blocks", markdown: "<table>\n\n<tr>\n\n<td>\nHi\n</td>\n\n</tr>\n\n</table>\n", html: "<table>\n<tr>\n<td>\nHi\n</td>\n</tr>\n</table>\n"),
-        .init(number: 191, section: "HTML blocks", markdown: "<table>\n\n  <tr>\n\n    <td>\n      Hi\n    </td>\n\n  </tr>\n\n</table>\n", html: "<table>\n  <tr>\n<pre><code>&lt;td&gt;\n  Hi\n&lt;/td&gt;\n</code></pre>\n  </tr>\n</table>\n"),
+        .init(
+            number: 191,
+            section: "HTML blocks",
+            markdown: "<table>\n\n  <tr>\n\n    <td>\n      Hi\n    </td>\n\n  </tr>\n\n</table>\n",
+            html: "<table>\n  <tr>\n<pre><code>&lt;td&gt;\n  Hi\n&lt;/td&gt;\n</code></pre>\n  </tr>\n</table>\n"
+        ),
         .init(number: 192, section: "Link reference definitions", markdown: "[foo]: /url \"title\"\n\n[foo]\n", html: "<p><a href=\"/url\" title=\"title\">foo</a></p>\n"),
-        .init(number: 193, section: "Link reference definitions", markdown: "   [foo]: \n      /url  \n           'the title'  \n\n[foo]\n", html: "<p><a href=\"/url\" title=\"the title\">foo</a></p>\n"),
-        .init(number: 194, section: "Link reference definitions", markdown: "[Foo*bar\\]]:my_(url) 'title (with parens)'\n\n[Foo*bar\\]]\n", html: "<p><a href=\"my_(url)\" title=\"title (with parens)\">Foo*bar]</a></p>\n"),
+        .init(
+            number: 193,
+            section: "Link reference definitions",
+            markdown: "   [foo]: \n      /url  \n           'the title'  \n\n[foo]\n",
+            html: "<p><a href=\"/url\" title=\"the title\">foo</a></p>\n"
+        ),
+        .init(
+            number: 194,
+            section: "Link reference definitions",
+            markdown: "[Foo*bar\\]]:my_(url) 'title (with parens)'\n\n[Foo*bar\\]]\n",
+            html: "<p><a href=\"my_(url)\" title=\"title (with parens)\">Foo*bar]</a></p>\n"
+        ),
         .init(number: 195, section: "Link reference definitions", markdown: "[Foo bar]:\n<my url>\n'title'\n\n[Foo bar]\n", html: "<p><a href=\"my%20url\" title=\"title\">Foo bar</a></p>\n"),
-        .init(number: 196, section: "Link reference definitions", markdown: "[foo]: /url '\ntitle\nline1\nline2\n'\n\n[foo]\n", html: "<p><a href=\"/url\" title=\"\ntitle\nline1\nline2\n\">foo</a></p>\n"),
-        .init(number: 197, section: "Link reference definitions", markdown: "[foo]: /url 'title\n\nwith blank line'\n\n[foo]\n", html: "<p>[foo]: /url 'title</p>\n<p>with blank line'</p>\n<p>[foo]</p>\n"),
+        .init(
+            number: 196,
+            section: "Link reference definitions",
+            markdown: "[foo]: /url '\ntitle\nline1\nline2\n'\n\n[foo]\n",
+            html: "<p><a href=\"/url\" title=\"\ntitle\nline1\nline2\n\">foo</a></p>\n"
+        ),
+        .init(
+            number: 197,
+            section: "Link reference definitions",
+            markdown: "[foo]: /url 'title\n\nwith blank line'\n\n[foo]\n",
+            html: "<p>[foo]: /url 'title</p>\n<p>with blank line'</p>\n<p>[foo]</p>\n"
+        ),
         .init(number: 198, section: "Link reference definitions", markdown: "[foo]:\n/url\n\n[foo]\n", html: "<p><a href=\"/url\">foo</a></p>\n"),
         .init(number: 199, section: "Link reference definitions", markdown: "[foo]:\n\n[foo]\n", html: "<p>[foo]:</p>\n<p>[foo]</p>\n"),
         .init(number: 200, section: "Link reference definitions", markdown: "[foo]: <>\n\n[foo]\n", html: "<p><a href=\"\">foo</a></p>\n"),
         .init(number: 201, section: "Link reference definitions", markdown: "[foo]: <bar>(baz)\n\n[foo]\n", html: "<p>[foo]: <bar>(baz)</p>\n<p>[foo]</p>\n"),
-        .init(number: 202, section: "Link reference definitions", markdown: "[foo]: /url\\bar\\*baz \"foo\\\"bar\\baz\"\n\n[foo]\n", html: "<p><a href=\"/url%5Cbar*baz\" title=\"foo&quot;bar\\baz\">foo</a></p>\n"),
+        .init(
+            number: 202,
+            section: "Link reference definitions",
+            markdown: "[foo]: /url\\bar\\*baz \"foo\\\"bar\\baz\"\n\n[foo]\n",
+            html: "<p><a href=\"/url%5Cbar*baz\" title=\"foo&quot;bar\\baz\">foo</a></p>\n"
+        ),
         .init(number: 203, section: "Link reference definitions", markdown: "[foo]\n\n[foo]: url\n", html: "<p><a href=\"url\">foo</a></p>\n"),
         .init(number: 204, section: "Link reference definitions", markdown: "[foo]\n\n[foo]: first\n[foo]: second\n", html: "<p><a href=\"first\">foo</a></p>\n"),
         .init(number: 205, section: "Link reference definitions", markdown: "[FOO]: /url\n\n[Foo]\n", html: "<p><a href=\"/url\">Foo</a></p>\n"),
@@ -218,7 +330,12 @@ extension Specification {
         .init(number: 214, section: "Link reference definitions", markdown: "# [Foo]\n[foo]: /url\n> bar\n", html: "<h1><a href=\"/url\">Foo</a></h1>\n<blockquote>\n<p>bar</p>\n</blockquote>\n"),
         .init(number: 215, section: "Link reference definitions", markdown: "[foo]: /url\nbar\n===\n[foo]\n", html: "<h1>bar</h1>\n<p><a href=\"/url\">foo</a></p>\n"),
         .init(number: 216, section: "Link reference definitions", markdown: "[foo]: /url\n===\n[foo]\n", html: "<p>===\n<a href=\"/url\">foo</a></p>\n"),
-        .init(number: 217, section: "Link reference definitions", markdown: "[foo]: /foo-url \"foo\"\n[bar]: /bar-url\n  \"bar\"\n[baz]: /baz-url\n\n[foo],\n[bar],\n[baz]\n", html: "<p><a href=\"/foo-url\" title=\"foo\">foo</a>,\n<a href=\"/bar-url\" title=\"bar\">bar</a>,\n<a href=\"/baz-url\">baz</a></p>\n"),
+        .init(
+            number: 217,
+            section: "Link reference definitions",
+            markdown: "[foo]: /foo-url \"foo\"\n[bar]: /bar-url\n  \"bar\"\n[baz]: /baz-url\n\n[foo],\n[bar],\n[baz]\n",
+            html: "<p><a href=\"/foo-url\" title=\"foo\">foo</a>,\n<a href=\"/bar-url\" title=\"bar\">bar</a>,\n<a href=\"/baz-url\">baz</a></p>\n"
+        ),
         .init(number: 218, section: "Link reference definitions", markdown: "[foo]\n\n> [foo]: /url\n", html: "<p><a href=\"/url\">foo</a></p>\n<blockquote>\n</blockquote>\n"),
         .init(number: 219, section: "Paragraphs", markdown: "aaa\n\nbbb\n", html: "<p>aaa</p>\n<p>bbb</p>\n"),
         .init(number: 220, section: "Paragraphs", markdown: "aaa\nbbb\n\nccc\nddd\n", html: "<p>aaa\nbbb</p>\n<p>ccc\nddd</p>\n"),
@@ -252,19 +369,49 @@ extension Specification {
         .init(number: 248, section: "Block quotes", markdown: "> bar\n\nbaz\n", html: "<blockquote>\n<p>bar</p>\n</blockquote>\n<p>baz</p>\n"),
         .init(number: 249, section: "Block quotes", markdown: "> bar\n>\nbaz\n", html: "<blockquote>\n<p>bar</p>\n</blockquote>\n<p>baz</p>\n"),
         .init(number: 250, section: "Block quotes", markdown: "> > > foo\nbar\n", html: "<blockquote>\n<blockquote>\n<blockquote>\n<p>foo\nbar</p>\n</blockquote>\n</blockquote>\n</blockquote>\n"),
-        .init(number: 251, section: "Block quotes", markdown: ">>> foo\n> bar\n>>baz\n", html: "<blockquote>\n<blockquote>\n<blockquote>\n<p>foo\nbar\nbaz</p>\n</blockquote>\n</blockquote>\n</blockquote>\n"),
-        .init(number: 252, section: "Block quotes", markdown: ">     code\n\n>    not code\n", html: "<blockquote>\n<pre><code>code\n</code></pre>\n</blockquote>\n<blockquote>\n<p>not code</p>\n</blockquote>\n"),
-        .init(number: 253, section: "List items", markdown: "A paragraph\nwith two lines.\n\n    indented code\n\n> A block quote.\n", html: "<p>A paragraph\nwith two lines.</p>\n<pre><code>indented code\n</code></pre>\n<blockquote>\n<p>A block quote.</p>\n</blockquote>\n"),
-        .init(number: 254, section: "List items", markdown: "1.  A paragraph\n    with two lines.\n\n        indented code\n\n    > A block quote.\n", html: "<ol>\n<li>\n<p>A paragraph\nwith two lines.</p>\n<pre><code>indented code\n</code></pre>\n<blockquote>\n<p>A block quote.</p>\n</blockquote>\n</li>\n</ol>\n"),
+        .init(
+            number: 251,
+            section: "Block quotes",
+            markdown: ">>> foo\n> bar\n>>baz\n",
+            html: "<blockquote>\n<blockquote>\n<blockquote>\n<p>foo\nbar\nbaz</p>\n</blockquote>\n</blockquote>\n</blockquote>\n"
+        ),
+        .init(
+            number: 252,
+            section: "Block quotes",
+            markdown: ">     code\n\n>    not code\n",
+            html: "<blockquote>\n<pre><code>code\n</code></pre>\n</blockquote>\n<blockquote>\n<p>not code</p>\n</blockquote>\n"
+        ),
+        .init(
+            number: 253,
+            section: "List items",
+            markdown: "A paragraph\nwith two lines.\n\n    indented code\n\n> A block quote.\n",
+            html: "<p>A paragraph\nwith two lines.</p>\n<pre><code>indented code\n</code></pre>\n<blockquote>\n<p>A block quote.</p>\n</blockquote>\n"
+        ),
+        .init(
+            number: 254,
+            section: "List items",
+            markdown: "1.  A paragraph\n    with two lines.\n\n        indented code\n\n    > A block quote.\n",
+            html: "<ol>\n<li>\n<p>A paragraph\nwith two lines.</p>\n<pre><code>indented code\n</code></pre>\n<blockquote>\n<p>A block quote.</p>\n</blockquote>\n</li>\n</ol>\n"
+        ),
         .init(number: 255, section: "List items", markdown: "- one\n\n two\n", html: "<ul>\n<li>one</li>\n</ul>\n<p>two</p>\n"),
         .init(number: 256, section: "List items", markdown: "- one\n\n  two\n", html: "<ul>\n<li>\n<p>one</p>\n<p>two</p>\n</li>\n</ul>\n"),
         .init(number: 257, section: "List items", markdown: " -    one\n\n     two\n", html: "<ul>\n<li>one</li>\n</ul>\n<pre><code> two\n</code></pre>\n"),
         .init(number: 258, section: "List items", markdown: " -    one\n\n      two\n", html: "<ul>\n<li>\n<p>one</p>\n<p>two</p>\n</li>\n</ul>\n"),
-        .init(number: 259, section: "List items", markdown: "   > > 1.  one\n>>\n>>     two\n", html: "<blockquote>\n<blockquote>\n<ol>\n<li>\n<p>one</p>\n<p>two</p>\n</li>\n</ol>\n</blockquote>\n</blockquote>\n"),
+        .init(
+            number: 259,
+            section: "List items",
+            markdown: "   > > 1.  one\n>>\n>>     two\n",
+            html: "<blockquote>\n<blockquote>\n<ol>\n<li>\n<p>one</p>\n<p>two</p>\n</li>\n</ol>\n</blockquote>\n</blockquote>\n"
+        ),
         .init(number: 260, section: "List items", markdown: ">>- one\n>>\n  >  > two\n", html: "<blockquote>\n<blockquote>\n<ul>\n<li>one</li>\n</ul>\n<p>two</p>\n</blockquote>\n</blockquote>\n"),
         .init(number: 261, section: "List items", markdown: "-one\n\n2.two\n", html: "<p>-one</p>\n<p>2.two</p>\n"),
         .init(number: 262, section: "List items", markdown: "- foo\n\n\n  bar\n", html: "<ul>\n<li>\n<p>foo</p>\n<p>bar</p>\n</li>\n</ul>\n"),
-        .init(number: 263, section: "List items", markdown: "1.  foo\n\n    ```\n    bar\n    ```\n\n    baz\n\n    > bam\n", html: "<ol>\n<li>\n<p>foo</p>\n<pre><code>bar\n</code></pre>\n<p>baz</p>\n<blockquote>\n<p>bam</p>\n</blockquote>\n</li>\n</ol>\n"),
+        .init(
+            number: 263,
+            section: "List items",
+            markdown: "1.  foo\n\n    ```\n    bar\n    ```\n\n    baz\n\n    > bam\n",
+            html: "<ol>\n<li>\n<p>foo</p>\n<pre><code>bar\n</code></pre>\n<p>baz</p>\n<blockquote>\n<p>bam</p>\n</blockquote>\n</li>\n</ol>\n"
+        ),
         .init(number: 264, section: "List items", markdown: "- Foo\n\n      bar\n\n\n      baz\n", html: "<ul>\n<li>\n<p>Foo</p>\n<pre><code>bar\n\n\nbaz\n</code></pre>\n</li>\n</ul>\n"),
         .init(number: 265, section: "List items", markdown: "123456789. ok\n", html: "<ol start=\"123456789\">\n<li>ok</li>\n</ol>\n"),
         .init(number: 266, section: "List items", markdown: "1234567890. not ok\n", html: "<p>1234567890. not ok</p>\n"),
@@ -273,13 +420,33 @@ extension Specification {
         .init(number: 269, section: "List items", markdown: "-1. not ok\n", html: "<p>-1. not ok</p>\n"),
         .init(number: 270, section: "List items", markdown: "- foo\n\n      bar\n", html: "<ul>\n<li>\n<p>foo</p>\n<pre><code>bar\n</code></pre>\n</li>\n</ul>\n"),
         .init(number: 271, section: "List items", markdown: "  10.  foo\n\n           bar\n", html: "<ol start=\"10\">\n<li>\n<p>foo</p>\n<pre><code>bar\n</code></pre>\n</li>\n</ol>\n"),
-        .init(number: 272, section: "List items", markdown: "    indented code\n\nparagraph\n\n    more code\n", html: "<pre><code>indented code\n</code></pre>\n<p>paragraph</p>\n<pre><code>more code\n</code></pre>\n"),
-        .init(number: 273, section: "List items", markdown: "1.     indented code\n\n   paragraph\n\n       more code\n", html: "<ol>\n<li>\n<pre><code>indented code\n</code></pre>\n<p>paragraph</p>\n<pre><code>more code\n</code></pre>\n</li>\n</ol>\n"),
-        .init(number: 274, section: "List items", markdown: "1.      indented code\n\n   paragraph\n\n       more code\n", html: "<ol>\n<li>\n<pre><code> indented code\n</code></pre>\n<p>paragraph</p>\n<pre><code>more code\n</code></pre>\n</li>\n</ol>\n"),
+        .init(
+            number: 272,
+            section: "List items",
+            markdown: "    indented code\n\nparagraph\n\n    more code\n",
+            html: "<pre><code>indented code\n</code></pre>\n<p>paragraph</p>\n<pre><code>more code\n</code></pre>\n"
+        ),
+        .init(
+            number: 273,
+            section: "List items",
+            markdown: "1.     indented code\n\n   paragraph\n\n       more code\n",
+            html: "<ol>\n<li>\n<pre><code>indented code\n</code></pre>\n<p>paragraph</p>\n<pre><code>more code\n</code></pre>\n</li>\n</ol>\n"
+        ),
+        .init(
+            number: 274,
+            section: "List items",
+            markdown: "1.      indented code\n\n   paragraph\n\n       more code\n",
+            html: "<ol>\n<li>\n<pre><code> indented code\n</code></pre>\n<p>paragraph</p>\n<pre><code>more code\n</code></pre>\n</li>\n</ol>\n"
+        ),
         .init(number: 275, section: "List items", markdown: "   foo\n\nbar\n", html: "<p>foo</p>\n<p>bar</p>\n"),
         .init(number: 276, section: "List items", markdown: "-    foo\n\n  bar\n", html: "<ul>\n<li>foo</li>\n</ul>\n<p>bar</p>\n"),
         .init(number: 277, section: "List items", markdown: "-  foo\n\n   bar\n", html: "<ul>\n<li>\n<p>foo</p>\n<p>bar</p>\n</li>\n</ul>\n"),
-        .init(number: 278, section: "List items", markdown: "-\n  foo\n-\n  ```\n  bar\n  ```\n-\n      baz\n", html: "<ul>\n<li>foo</li>\n<li>\n<pre><code>bar\n</code></pre>\n</li>\n<li>\n<pre><code>baz\n</code></pre>\n</li>\n</ul>\n"),
+        .init(
+            number: 278,
+            section: "List items",
+            markdown: "-\n  foo\n-\n  ```\n  bar\n  ```\n-\n      baz\n",
+            html: "<ul>\n<li>foo</li>\n<li>\n<pre><code>bar\n</code></pre>\n</li>\n<li>\n<pre><code>baz\n</code></pre>\n</li>\n</ul>\n"
+        ),
         .init(number: 279, section: "List items", markdown: "-   \n  foo\n", html: "<ul>\n<li>foo</li>\n</ul>\n"),
         .init(number: 280, section: "List items", markdown: "-\n\n  foo\n", html: "<ul>\n<li></li>\n</ul>\n<p>foo</p>\n"),
         .init(number: 281, section: "List items", markdown: "- foo\n-\n- bar\n", html: "<ul>\n<li>foo</li>\n<li></li>\n<li>bar</li>\n</ul>\n"),
@@ -287,15 +454,55 @@ extension Specification {
         .init(number: 283, section: "List items", markdown: "1. foo\n2.\n3. bar\n", html: "<ol>\n<li>foo</li>\n<li></li>\n<li>bar</li>\n</ol>\n"),
         .init(number: 284, section: "List items", markdown: "*\n", html: "<ul>\n<li></li>\n</ul>\n"),
         .init(number: 285, section: "List items", markdown: "foo\n*\n\nfoo\n1.\n", html: "<p>foo\n*</p>\n<p>foo\n1.</p>\n"),
-        .init(number: 286, section: "List items", markdown: " 1.  A paragraph\n     with two lines.\n\n         indented code\n\n     > A block quote.\n", html: "<ol>\n<li>\n<p>A paragraph\nwith two lines.</p>\n<pre><code>indented code\n</code></pre>\n<blockquote>\n<p>A block quote.</p>\n</blockquote>\n</li>\n</ol>\n"),
-        .init(number: 287, section: "List items", markdown: "  1.  A paragraph\n      with two lines.\n\n          indented code\n\n      > A block quote.\n", html: "<ol>\n<li>\n<p>A paragraph\nwith two lines.</p>\n<pre><code>indented code\n</code></pre>\n<blockquote>\n<p>A block quote.</p>\n</blockquote>\n</li>\n</ol>\n"),
-        .init(number: 288, section: "List items", markdown: "   1.  A paragraph\n       with two lines.\n\n           indented code\n\n       > A block quote.\n", html: "<ol>\n<li>\n<p>A paragraph\nwith two lines.</p>\n<pre><code>indented code\n</code></pre>\n<blockquote>\n<p>A block quote.</p>\n</blockquote>\n</li>\n</ol>\n"),
-        .init(number: 289, section: "List items", markdown: "    1.  A paragraph\n        with two lines.\n\n            indented code\n\n        > A block quote.\n", html: "<pre><code>1.  A paragraph\n    with two lines.\n\n        indented code\n\n    &gt; A block quote.\n</code></pre>\n"),
-        .init(number: 290, section: "List items", markdown: "  1.  A paragraph\nwith two lines.\n\n          indented code\n\n      > A block quote.\n", html: "<ol>\n<li>\n<p>A paragraph\nwith two lines.</p>\n<pre><code>indented code\n</code></pre>\n<blockquote>\n<p>A block quote.</p>\n</blockquote>\n</li>\n</ol>\n"),
+        .init(
+            number: 286,
+            section: "List items",
+            markdown: " 1.  A paragraph\n     with two lines.\n\n         indented code\n\n     > A block quote.\n",
+            html: "<ol>\n<li>\n<p>A paragraph\nwith two lines.</p>\n<pre><code>indented code\n</code></pre>\n<blockquote>\n<p>A block quote.</p>\n</blockquote>\n</li>\n</ol>\n"
+        ),
+        .init(
+            number: 287,
+            section: "List items",
+            markdown: "  1.  A paragraph\n      with two lines.\n\n          indented code\n\n      > A block quote.\n",
+            html: "<ol>\n<li>\n<p>A paragraph\nwith two lines.</p>\n<pre><code>indented code\n</code></pre>\n<blockquote>\n<p>A block quote.</p>\n</blockquote>\n</li>\n</ol>\n"
+        ),
+        .init(
+            number: 288,
+            section: "List items",
+            markdown: "   1.  A paragraph\n       with two lines.\n\n           indented code\n\n       > A block quote.\n",
+            html: "<ol>\n<li>\n<p>A paragraph\nwith two lines.</p>\n<pre><code>indented code\n</code></pre>\n<blockquote>\n<p>A block quote.</p>\n</blockquote>\n</li>\n</ol>\n"
+        ),
+        .init(
+            number: 289,
+            section: "List items",
+            markdown: "    1.  A paragraph\n        with two lines.\n\n            indented code\n\n        > A block quote.\n",
+            html: "<pre><code>1.  A paragraph\n    with two lines.\n\n        indented code\n\n    &gt; A block quote.\n</code></pre>\n"
+        ),
+        .init(
+            number: 290,
+            section: "List items",
+            markdown: "  1.  A paragraph\nwith two lines.\n\n          indented code\n\n      > A block quote.\n",
+            html: "<ol>\n<li>\n<p>A paragraph\nwith two lines.</p>\n<pre><code>indented code\n</code></pre>\n<blockquote>\n<p>A block quote.</p>\n</blockquote>\n</li>\n</ol>\n"
+        ),
         .init(number: 291, section: "List items", markdown: "  1.  A paragraph\n    with two lines.\n", html: "<ol>\n<li>A paragraph\nwith two lines.</li>\n</ol>\n"),
-        .init(number: 292, section: "List items", markdown: "> 1. > Blockquote\ncontinued here.\n", html: "<blockquote>\n<ol>\n<li>\n<blockquote>\n<p>Blockquote\ncontinued here.</p>\n</blockquote>\n</li>\n</ol>\n</blockquote>\n"),
-        .init(number: 293, section: "List items", markdown: "> 1. > Blockquote\n> continued here.\n", html: "<blockquote>\n<ol>\n<li>\n<blockquote>\n<p>Blockquote\ncontinued here.</p>\n</blockquote>\n</li>\n</ol>\n</blockquote>\n"),
-        .init(number: 294, section: "List items", markdown: "- foo\n  - bar\n    - baz\n      - boo\n", html: "<ul>\n<li>foo\n<ul>\n<li>bar\n<ul>\n<li>baz\n<ul>\n<li>boo</li>\n</ul>\n</li>\n</ul>\n</li>\n</ul>\n</li>\n</ul>\n"),
+        .init(
+            number: 292,
+            section: "List items",
+            markdown: "> 1. > Blockquote\ncontinued here.\n",
+            html: "<blockquote>\n<ol>\n<li>\n<blockquote>\n<p>Blockquote\ncontinued here.</p>\n</blockquote>\n</li>\n</ol>\n</blockquote>\n"
+        ),
+        .init(
+            number: 293,
+            section: "List items",
+            markdown: "> 1. > Blockquote\n> continued here.\n",
+            html: "<blockquote>\n<ol>\n<li>\n<blockquote>\n<p>Blockquote\ncontinued here.</p>\n</blockquote>\n</li>\n</ol>\n</blockquote>\n"
+        ),
+        .init(
+            number: 294,
+            section: "List items",
+            markdown: "- foo\n  - bar\n    - baz\n      - boo\n",
+            html: "<ul>\n<li>foo\n<ul>\n<li>bar\n<ul>\n<li>baz\n<ul>\n<li>boo</li>\n</ul>\n</li>\n</ul>\n</li>\n</ul>\n</li>\n</ul>\n"
+        ),
         .init(number: 295, section: "List items", markdown: "- foo\n - bar\n  - baz\n   - boo\n", html: "<ul>\n<li>foo</li>\n<li>bar</li>\n<li>baz</li>\n<li>boo</li>\n</ul>\n"),
         .init(number: 296, section: "List items", markdown: "10) foo\n    - bar\n", html: "<ol start=\"10\">\n<li>foo\n<ul>\n<li>bar</li>\n</ul>\n</li>\n</ol>\n"),
         .init(number: 297, section: "List items", markdown: "10) foo\n   - bar\n", html: "<ol start=\"10\">\n<li>foo</li>\n</ol>\n<ul>\n<li>bar</li>\n</ul>\n"),
@@ -305,13 +512,43 @@ extension Specification {
         .init(number: 301, section: "Lists", markdown: "- foo\n- bar\n+ baz\n", html: "<ul>\n<li>foo</li>\n<li>bar</li>\n</ul>\n<ul>\n<li>baz</li>\n</ul>\n"),
         .init(number: 302, section: "Lists", markdown: "1. foo\n2. bar\n3) baz\n", html: "<ol>\n<li>foo</li>\n<li>bar</li>\n</ol>\n<ol start=\"3\">\n<li>baz</li>\n</ol>\n"),
         .init(number: 303, section: "Lists", markdown: "Foo\n- bar\n- baz\n", html: "<p>Foo</p>\n<ul>\n<li>bar</li>\n<li>baz</li>\n</ul>\n"),
-        .init(number: 304, section: "Lists", markdown: "The number of windows in my house is\n14.  The number of doors is 6.\n", html: "<p>The number of windows in my house is\n14.  The number of doors is 6.</p>\n"),
-        .init(number: 305, section: "Lists", markdown: "The number of windows in my house is\n1.  The number of doors is 6.\n", html: "<p>The number of windows in my house is</p>\n<ol>\n<li>The number of doors is 6.</li>\n</ol>\n"),
+        .init(
+            number: 304,
+            section: "Lists",
+            markdown: "The number of windows in my house is\n14.  The number of doors is 6.\n",
+            html: "<p>The number of windows in my house is\n14.  The number of doors is 6.</p>\n"
+        ),
+        .init(
+            number: 305,
+            section: "Lists",
+            markdown: "The number of windows in my house is\n1.  The number of doors is 6.\n",
+            html: "<p>The number of windows in my house is</p>\n<ol>\n<li>The number of doors is 6.</li>\n</ol>\n"
+        ),
         .init(number: 306, section: "Lists", markdown: "- foo\n\n- bar\n\n\n- baz\n", html: "<ul>\n<li>\n<p>foo</p>\n</li>\n<li>\n<p>bar</p>\n</li>\n<li>\n<p>baz</p>\n</li>\n</ul>\n"),
-        .init(number: 307, section: "Lists", markdown: "- foo\n  - bar\n    - baz\n\n\n      bim\n", html: "<ul>\n<li>foo\n<ul>\n<li>bar\n<ul>\n<li>\n<p>baz</p>\n<p>bim</p>\n</li>\n</ul>\n</li>\n</ul>\n</li>\n</ul>\n"),
-        .init(number: 308, section: "Lists", markdown: "- foo\n- bar\n\n<!-- -->\n\n- baz\n- bim\n", html: "<ul>\n<li>foo</li>\n<li>bar</li>\n</ul>\n<!-- -->\n<ul>\n<li>baz</li>\n<li>bim</li>\n</ul>\n"),
-        .init(number: 309, section: "Lists", markdown: "-   foo\n\n    notcode\n\n-   foo\n\n<!-- -->\n\n    code\n", html: "<ul>\n<li>\n<p>foo</p>\n<p>notcode</p>\n</li>\n<li>\n<p>foo</p>\n</li>\n</ul>\n<!-- -->\n<pre><code>code\n</code></pre>\n"),
-        .init(number: 310, section: "Lists", markdown: "- a\n - b\n  - c\n   - d\n  - e\n - f\n- g\n", html: "<ul>\n<li>a</li>\n<li>b</li>\n<li>c</li>\n<li>d</li>\n<li>e</li>\n<li>f</li>\n<li>g</li>\n</ul>\n"),
+        .init(
+            number: 307,
+            section: "Lists",
+            markdown: "- foo\n  - bar\n    - baz\n\n\n      bim\n",
+            html: "<ul>\n<li>foo\n<ul>\n<li>bar\n<ul>\n<li>\n<p>baz</p>\n<p>bim</p>\n</li>\n</ul>\n</li>\n</ul>\n</li>\n</ul>\n"
+        ),
+        .init(
+            number: 308,
+            section: "Lists",
+            markdown: "- foo\n- bar\n\n<!-- -->\n\n- baz\n- bim\n",
+            html: "<ul>\n<li>foo</li>\n<li>bar</li>\n</ul>\n<!-- -->\n<ul>\n<li>baz</li>\n<li>bim</li>\n</ul>\n"
+        ),
+        .init(
+            number: 309,
+            section: "Lists",
+            markdown: "-   foo\n\n    notcode\n\n-   foo\n\n<!-- -->\n\n    code\n",
+            html: "<ul>\n<li>\n<p>foo</p>\n<p>notcode</p>\n</li>\n<li>\n<p>foo</p>\n</li>\n</ul>\n<!-- -->\n<pre><code>code\n</code></pre>\n"
+        ),
+        .init(
+            number: 310,
+            section: "Lists",
+            markdown: "- a\n - b\n  - c\n   - d\n  - e\n - f\n- g\n",
+            html: "<ul>\n<li>a</li>\n<li>b</li>\n<li>c</li>\n<li>d</li>\n<li>e</li>\n<li>f</li>\n<li>g</li>\n</ul>\n"
+        ),
         .init(number: 311, section: "Lists", markdown: "1. a\n\n  2. b\n\n   3. c\n", html: "<ol>\n<li>\n<p>a</p>\n</li>\n<li>\n<p>b</p>\n</li>\n<li>\n<p>c</p>\n</li>\n</ol>\n"),
         .init(number: 312, section: "Lists", markdown: "- a\n - b\n  - c\n   - d\n    - e\n", html: "<ul>\n<li>a</li>\n<li>b</li>\n<li>c</li>\n<li>d\n- e</li>\n</ul>\n"),
         .init(number: 313, section: "Lists", markdown: "1. a\n\n  2. b\n\n    3. c\n", html: "<ol>\n<li>\n<p>a</p>\n</li>\n<li>\n<p>b</p>\n</li>\n</ol>\n<pre><code>3. c\n</code></pre>\n"),
@@ -322,12 +559,22 @@ extension Specification {
         .init(number: 318, section: "Lists", markdown: "- a\n- ```\n  b\n\n\n  ```\n- c\n", html: "<ul>\n<li>a</li>\n<li>\n<pre><code>b\n\n\n</code></pre>\n</li>\n<li>c</li>\n</ul>\n"),
         .init(number: 319, section: "Lists", markdown: "- a\n  - b\n\n    c\n- d\n", html: "<ul>\n<li>a\n<ul>\n<li>\n<p>b</p>\n<p>c</p>\n</li>\n</ul>\n</li>\n<li>d</li>\n</ul>\n"),
         .init(number: 320, section: "Lists", markdown: "* a\n  > b\n  >\n* c\n", html: "<ul>\n<li>a\n<blockquote>\n<p>b</p>\n</blockquote>\n</li>\n<li>c</li>\n</ul>\n"),
-        .init(number: 321, section: "Lists", markdown: "- a\n  > b\n  ```\n  c\n  ```\n- d\n", html: "<ul>\n<li>a\n<blockquote>\n<p>b</p>\n</blockquote>\n<pre><code>c\n</code></pre>\n</li>\n<li>d</li>\n</ul>\n"),
+        .init(
+            number: 321,
+            section: "Lists",
+            markdown: "- a\n  > b\n  ```\n  c\n  ```\n- d\n",
+            html: "<ul>\n<li>a\n<blockquote>\n<p>b</p>\n</blockquote>\n<pre><code>c\n</code></pre>\n</li>\n<li>d</li>\n</ul>\n"
+        ),
         .init(number: 322, section: "Lists", markdown: "- a\n", html: "<ul>\n<li>a</li>\n</ul>\n"),
         .init(number: 323, section: "Lists", markdown: "- a\n  - b\n", html: "<ul>\n<li>a\n<ul>\n<li>b</li>\n</ul>\n</li>\n</ul>\n"),
         .init(number: 324, section: "Lists", markdown: "1. ```\n   foo\n   ```\n\n   bar\n", html: "<ol>\n<li>\n<pre><code>foo\n</code></pre>\n<p>bar</p>\n</li>\n</ol>\n"),
         .init(number: 325, section: "Lists", markdown: "* foo\n  * bar\n\n  baz\n", html: "<ul>\n<li>\n<p>foo</p>\n<ul>\n<li>bar</li>\n</ul>\n<p>baz</p>\n</li>\n</ul>\n"),
-        .init(number: 326, section: "Lists", markdown: "- a\n  - b\n  - c\n\n- d\n  - e\n  - f\n", html: "<ul>\n<li>\n<p>a</p>\n<ul>\n<li>b</li>\n<li>c</li>\n</ul>\n</li>\n<li>\n<p>d</p>\n<ul>\n<li>e</li>\n<li>f</li>\n</ul>\n</li>\n</ul>\n"),
+        .init(
+            number: 326,
+            section: "Lists",
+            markdown: "- a\n  - b\n  - c\n\n- d\n  - e\n  - f\n",
+            html: "<ul>\n<li>\n<p>a</p>\n<ul>\n<li>b</li>\n<li>c</li>\n</ul>\n</li>\n<li>\n<p>d</p>\n<ul>\n<li>e</li>\n<li>f</li>\n</ul>\n</li>\n</ul>\n"
+        ),
         .init(number: 327, section: "Inlines", markdown: "`hi`lo`\n", html: "<p><code>hi</code>lo`</p>\n"),
         .init(number: 328, section: "Code spans", markdown: "`foo`\n", html: "<p><code>foo</code></p>\n"),
         .init(number: 329, section: "Code spans", markdown: "`` foo ` bar ``\n", html: "<p><code>foo ` bar</code></p>\n"),
@@ -395,7 +642,12 @@ extension Specification {
         .init(number: 391, section: "Emphasis and strong emphasis", markdown: "**foo bar **\n", html: "<p>**foo bar **</p>\n"),
         .init(number: 392, section: "Emphasis and strong emphasis", markdown: "**(**foo)\n", html: "<p>**(**foo)</p>\n"),
         .init(number: 393, section: "Emphasis and strong emphasis", markdown: "*(**foo**)*\n", html: "<p><em>(<strong>foo</strong>)</em></p>\n"),
-        .init(number: 394, section: "Emphasis and strong emphasis", markdown: "**Gomphocarpus (*Gomphocarpus physocarpus*, syn.\n*Asclepias physocarpa*)**\n", html: "<p><strong>Gomphocarpus (<em>Gomphocarpus physocarpus</em>, syn.\n<em>Asclepias physocarpa</em>)</strong></p>\n"),
+        .init(
+            number: 394,
+            section: "Emphasis and strong emphasis",
+            markdown: "**Gomphocarpus (*Gomphocarpus physocarpus*, syn.\n*Asclepias physocarpa*)**\n",
+            html: "<p><strong>Gomphocarpus (<em>Gomphocarpus physocarpus</em>, syn.\n<em>Asclepias physocarpa</em>)</strong></p>\n"
+        ),
         .init(number: 395, section: "Emphasis and strong emphasis", markdown: "**foo \"*bar*\" foo**\n", html: "<p><strong>foo &quot;<em>bar</em>&quot; foo</strong></p>\n"),
         .init(number: 396, section: "Emphasis and strong emphasis", markdown: "**foo**bar\n", html: "<p><strong>foo</strong>bar</p>\n"),
         .init(number: 397, section: "Emphasis and strong emphasis", markdown: "__foo bar __\n", html: "<p>__foo bar __</p>\n"),
@@ -502,11 +754,21 @@ extension Specification {
         .init(number: 498, section: "Links", markdown: "[link](foo\\(and\\(bar\\))\n", html: "<p><a href=\"foo(and(bar)\">link</a></p>\n"),
         .init(number: 499, section: "Links", markdown: "[link](<foo(and(bar)>)\n", html: "<p><a href=\"foo(and(bar)\">link</a></p>\n"),
         .init(number: 500, section: "Links", markdown: "[link](foo\\)\\:)\n", html: "<p><a href=\"foo):\">link</a></p>\n"),
-        .init(number: 501, section: "Links", markdown: "[link](#fragment)\n\n[link](https://example.com#fragment)\n\n[link](https://example.com?foo=3#frag)\n", html: "<p><a href=\"#fragment\">link</a></p>\n<p><a href=\"https://example.com#fragment\">link</a></p>\n<p><a href=\"https://example.com?foo=3#frag\">link</a></p>\n"),
+        .init(
+            number: 501,
+            section: "Links",
+            markdown: "[link](#fragment)\n\n[link](https://example.com#fragment)\n\n[link](https://example.com?foo=3#frag)\n",
+            html: "<p><a href=\"#fragment\">link</a></p>\n<p><a href=\"https://example.com#fragment\">link</a></p>\n<p><a href=\"https://example.com?foo=3#frag\">link</a></p>\n"
+        ),
         .init(number: 502, section: "Links", markdown: "[link](foo\\bar)\n", html: "<p><a href=\"foo%5Cbar\">link</a></p>\n"),
         .init(number: 503, section: "Links", markdown: "[link](foo%20b&auml;)\n", html: "<p><a href=\"foo%20b%C3%A4\">link</a></p>\n"),
         .init(number: 504, section: "Links", markdown: "[link](\"title\")\n", html: "<p><a href=\"%22title%22\">link</a></p>\n"),
-        .init(number: 505, section: "Links", markdown: "[link](/url \"title\")\n[link](/url 'title')\n[link](/url (title))\n", html: "<p><a href=\"/url\" title=\"title\">link</a>\n<a href=\"/url\" title=\"title\">link</a>\n<a href=\"/url\" title=\"title\">link</a></p>\n"),
+        .init(
+            number: 505,
+            section: "Links",
+            markdown: "[link](/url \"title\")\n[link](/url 'title')\n[link](/url (title))\n",
+            html: "<p><a href=\"/url\" title=\"title\">link</a>\n<a href=\"/url\" title=\"title\">link</a>\n<a href=\"/url\" title=\"title\">link</a></p>\n"
+        ),
         .init(number: 506, section: "Links", markdown: "[link](/url \"title \\\"&quot;\")\n", html: "<p><a href=\"/url\" title=\"title &quot;&quot;\">link</a></p>\n"),
         .init(number: 507, section: "Links", markdown: "[link](/url \"title\")\n", html: "<p><a href=\"/url%C2%A0%22title%22\">link</a></p>\n"),
         .init(number: 508, section: "Links", markdown: "[link](/url \"title \"and\" title\")\n", html: "<p>[link](/url &quot;title &quot;and&quot; title&quot;)</p>\n"),
@@ -527,7 +789,12 @@ extension Specification {
         .init(number: 523, section: "Links", markdown: "*foo [bar* baz]\n", html: "<p><em>foo [bar</em> baz]</p>\n"),
         .init(number: 524, section: "Links", markdown: "[foo <bar attr=\"](baz)\">\n", html: "<p>[foo <bar attr=\"](baz)\"></p>\n"),
         .init(number: 525, section: "Links", markdown: "[foo`](/uri)`\n", html: "<p>[foo<code>](/uri)</code></p>\n"),
-        .init(number: 526, section: "Links", markdown: "[foo<https://example.com/?search=](uri)>\n", html: "<p>[foo<a href=\"https://example.com/?search=%5D(uri)\">https://example.com/?search=](uri)</a></p>\n"),
+        .init(
+            number: 526,
+            section: "Links",
+            markdown: "[foo<https://example.com/?search=](uri)>\n",
+            html: "<p>[foo<a href=\"https://example.com/?search=%5D(uri)\">https://example.com/?search=](uri)</a></p>\n"
+        ),
         .init(number: 527, section: "Links", markdown: "[foo][bar]\n\n[bar]: /url \"title\"\n", html: "<p><a href=\"/url\" title=\"title\">foo</a></p>\n"),
         .init(number: 528, section: "Links", markdown: "[link [foo [bar]]][ref]\n\n[ref]: /uri\n", html: "<p><a href=\"/uri\">link [foo [bar]]</a></p>\n"),
         .init(number: 529, section: "Links", markdown: "[link \\[bar][ref]\n\n[ref]: /uri\n", html: "<p><a href=\"/uri\">link [bar</a></p>\n"),
@@ -539,7 +806,12 @@ extension Specification {
         .init(number: 535, section: "Links", markdown: "[foo *bar][ref]*\n\n[ref]: /uri\n", html: "<p><a href=\"/uri\">foo *bar</a>*</p>\n"),
         .init(number: 536, section: "Links", markdown: "[foo <bar attr=\"][ref]\">\n\n[ref]: /uri\n", html: "<p>[foo <bar attr=\"][ref]\"></p>\n"),
         .init(number: 537, section: "Links", markdown: "[foo`][ref]`\n\n[ref]: /uri\n", html: "<p>[foo<code>][ref]</code></p>\n"),
-        .init(number: 538, section: "Links", markdown: "[foo<https://example.com/?search=][ref]>\n\n[ref]: /uri\n", html: "<p>[foo<a href=\"https://example.com/?search=%5D%5Bref%5D\">https://example.com/?search=][ref]</a></p>\n"),
+        .init(
+            number: 538,
+            section: "Links",
+            markdown: "[foo<https://example.com/?search=][ref]>\n\n[ref]: /uri\n",
+            html: "<p>[foo<a href=\"https://example.com/?search=%5D%5Bref%5D\">https://example.com/?search=][ref]</a></p>\n"
+        ),
         .init(number: 539, section: "Links", markdown: "[foo][BaR]\n\n[bar]: /url \"title\"\n", html: "<p><a href=\"/url\" title=\"title\">foo</a></p>\n"),
         .init(number: 540, section: "Links", markdown: "[ẞ]\n\n[SS]: /url\n", html: "<p><a href=\"/url\">ẞ</a></p>\n"),
         .init(number: 541, section: "Links", markdown: "[Foo\n  bar]: /url\n\n[Baz][Foo bar]\n", html: "<p><a href=\"/url\">Baz</a></p>\n"),
@@ -574,11 +846,26 @@ extension Specification {
         .init(number: 570, section: "Links", markdown: "[foo][bar][baz]\n\n[baz]: /url1\n[bar]: /url2\n", html: "<p><a href=\"/url2\">foo</a><a href=\"/url1\">baz</a></p>\n"),
         .init(number: 571, section: "Links", markdown: "[foo][bar][baz]\n\n[baz]: /url1\n[foo]: /url2\n", html: "<p>[foo]<a href=\"/url1\">bar</a></p>\n"),
         .init(number: 572, section: "Images", markdown: "![foo](/url \"title\")\n", html: "<p><img src=\"/url\" alt=\"foo\" title=\"title\" /></p>\n"),
-        .init(number: 573, section: "Images", markdown: "![foo *bar*]\n\n[foo *bar*]: train.jpg \"train & tracks\"\n", html: "<p><img src=\"train.jpg\" alt=\"foo bar\" title=\"train &amp; tracks\" /></p>\n"),
+        .init(
+            number: 573,
+            section: "Images",
+            markdown: "![foo *bar*]\n\n[foo *bar*]: train.jpg \"train & tracks\"\n",
+            html: "<p><img src=\"train.jpg\" alt=\"foo bar\" title=\"train &amp; tracks\" /></p>\n"
+        ),
         .init(number: 574, section: "Images", markdown: "![foo ![bar](/url)](/url2)\n", html: "<p><img src=\"/url2\" alt=\"foo bar\" /></p>\n"),
         .init(number: 575, section: "Images", markdown: "![foo [bar](/url)](/url2)\n", html: "<p><img src=\"/url2\" alt=\"foo bar\" /></p>\n"),
-        .init(number: 576, section: "Images", markdown: "![foo *bar*][]\n\n[foo *bar*]: train.jpg \"train & tracks\"\n", html: "<p><img src=\"train.jpg\" alt=\"foo bar\" title=\"train &amp; tracks\" /></p>\n"),
-        .init(number: 577, section: "Images", markdown: "![foo *bar*][foobar]\n\n[FOOBAR]: train.jpg \"train & tracks\"\n", html: "<p><img src=\"train.jpg\" alt=\"foo bar\" title=\"train &amp; tracks\" /></p>\n"),
+        .init(
+            number: 576,
+            section: "Images",
+            markdown: "![foo *bar*][]\n\n[foo *bar*]: train.jpg \"train & tracks\"\n",
+            html: "<p><img src=\"train.jpg\" alt=\"foo bar\" title=\"train &amp; tracks\" /></p>\n"
+        ),
+        .init(
+            number: 577,
+            section: "Images",
+            markdown: "![foo *bar*][foobar]\n\n[FOOBAR]: train.jpg \"train & tracks\"\n",
+            html: "<p><img src=\"train.jpg\" alt=\"foo bar\" title=\"train &amp; tracks\" /></p>\n"
+        ),
         .init(number: 578, section: "Images", markdown: "![foo](train.jpg)\n", html: "<p><img src=\"train.jpg\" alt=\"foo\" /></p>\n"),
         .init(number: 579, section: "Images", markdown: "My ![foo bar](/path/to/train.jpg  \"title\"   )\n", html: "<p>My <img src=\"/path/to/train.jpg\" alt=\"foo bar\" title=\"title\" /></p>\n"),
         .init(number: 580, section: "Images", markdown: "![foo](<url>)\n", html: "<p><img src=\"url\" alt=\"foo\" /></p>\n"),
@@ -596,7 +883,12 @@ extension Specification {
         .init(number: 592, section: "Images", markdown: "!\\[foo]\n\n[foo]: /url \"title\"\n", html: "<p>![foo]</p>\n"),
         .init(number: 593, section: "Images", markdown: "\\![foo]\n\n[foo]: /url \"title\"\n", html: "<p>!<a href=\"/url\" title=\"title\">foo</a></p>\n"),
         .init(number: 594, section: "Autolinks", markdown: "<http://foo.bar.baz>\n", html: "<p><a href=\"http://foo.bar.baz\">http://foo.bar.baz</a></p>\n"),
-        .init(number: 595, section: "Autolinks", markdown: "<https://foo.bar.baz/test?q=hello&id=22&boolean>\n", html: "<p><a href=\"https://foo.bar.baz/test?q=hello&amp;id=22&amp;boolean\">https://foo.bar.baz/test?q=hello&amp;id=22&amp;boolean</a></p>\n"),
+        .init(
+            number: 595,
+            section: "Autolinks",
+            markdown: "<https://foo.bar.baz/test?q=hello&id=22&boolean>\n",
+            html: "<p><a href=\"https://foo.bar.baz/test?q=hello&amp;id=22&amp;boolean\">https://foo.bar.baz/test?q=hello&amp;id=22&amp;boolean</a></p>\n"
+        ),
         .init(number: 596, section: "Autolinks", markdown: "<irc://foo.bar:2233/baz>\n", html: "<p><a href=\"irc://foo.bar:2233/baz\">irc://foo.bar:2233/baz</a></p>\n"),
         .init(number: 597, section: "Autolinks", markdown: "<MAILTO:FOO@BAR.BAZ>\n", html: "<p><a href=\"MAILTO:FOO@BAR.BAZ\">MAILTO:FOO@BAR.BAZ</a></p>\n"),
         .init(number: 598, section: "Autolinks", markdown: "<a+b+c:d>\n", html: "<p><a href=\"a+b+c:d\">a+b+c:d</a></p>\n"),
@@ -617,7 +909,12 @@ extension Specification {
         .init(number: 613, section: "Raw HTML", markdown: "<a><bab><c2c>\n", html: "<p><a><bab><c2c></p>\n"),
         .init(number: 614, section: "Raw HTML", markdown: "<a/><b2/>\n", html: "<p><a/><b2/></p>\n"),
         .init(number: 615, section: "Raw HTML", markdown: "<a  /><b2\ndata=\"foo\" >\n", html: "<p><a  /><b2\ndata=\"foo\" ></p>\n"),
-        .init(number: 616, section: "Raw HTML", markdown: "<a foo=\"bar\" bam = 'baz <em>\"</em>'\n_boolean zoop:33=zoop:33 />\n", html: "<p><a foo=\"bar\" bam = 'baz <em>\"</em>'\n_boolean zoop:33=zoop:33 /></p>\n"),
+        .init(
+            number: 616,
+            section: "Raw HTML",
+            markdown: "<a foo=\"bar\" bam = 'baz <em>\"</em>'\n_boolean zoop:33=zoop:33 />\n",
+            html: "<p><a foo=\"bar\" bam = 'baz <em>\"</em>'\n_boolean zoop:33=zoop:33 /></p>\n"
+        ),
         .init(number: 617, section: "Raw HTML", markdown: "Foo <responsive-image src=\"foo.jpg\" />\n", html: "<p>Foo <responsive-image src=\"foo.jpg\" /></p>\n"),
         .init(number: 618, section: "Raw HTML", markdown: "<33> <__>\n", html: "<p>&lt;33&gt; &lt;__&gt;</p>\n"),
         .init(number: 619, section: "Raw HTML", markdown: "<a h*#ref=\"hi\">\n", html: "<p>&lt;a h*#ref=&quot;hi&quot;&gt;</p>\n"),
