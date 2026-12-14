@@ -134,7 +134,7 @@ extension CommonMark.Parser.Inlines {
             angle()
         case UInt8(ascii: "*"), UInt8(ascii: "_"):
             delimiter(byte)
-        case UInt8(ascii: "'"), UInt8(ascii: "\"") where isSmart:
+        case UInt8(ascii: "'") where isSmart, UInt8(ascii: "\"") where isSmart:
             delimiter(byte)
         case UInt8(ascii: "["):
             position += 1
