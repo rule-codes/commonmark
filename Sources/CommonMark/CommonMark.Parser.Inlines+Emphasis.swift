@@ -45,6 +45,12 @@ extension CommonMark.Parser.Inlines {
         }
         guard canOpen || canClose else { return }
         let run = Run(character: character, count: count, canOpen: canOpen, canClose: canClose, piece: piece, rule: rule)
+        if isQuote {
+            run.previous = quotes
+            quotes?.next = run
+            quotes = run
+            return
+        }
         run.previous = top
         top?.next = run
         top = run
@@ -71,7 +77,6 @@ extension CommonMark.Parser.Inlines {
                 continue
             }
             let isEmphasis = current.character == UInt8(ascii: "*") || current.character == UInt8(ascii: "_")
-            let isQuote = current.character == UInt8(ascii: "'") || current.character == UInt8(ascii: "\"")
             let key =
                 isEmphasis
                 ? Int(current.character) * 8 + (current.canOpen ? 4 : 0) + current.original % 3
@@ -90,9 +95,6 @@ extension CommonMark.Parser.Inlines {
                             used = current.count >= 2 && candidate.count >= 2 ? 2 : 1
                             break
                         }
-                    } else if isQuote {
-                        found = true
-                        break
                     } else if let rule = current.rule, let pairs = rule.pairs(opener: candidate.count, closer: current.count) {
                         found = true
                         used = pairs
@@ -101,15 +103,7 @@ extension CommonMark.Parser.Inlines {
                 }
                 opener = candidate.previous
             }
-            if isQuote {
-                current.piece.text = Array((current.character == UInt8(ascii: "'") ? "\u{2019}" : "\u{201D}").utf8)
-                closer = current.next
-                if found, let opener {
-                    opener.piece.text = Array((current.character == UInt8(ascii: "'") ? "\u{2018}" : "\u{201C}").utf8)
-                    remove(opener)
-                    remove(current)
-                }
-            } else if found, let opener {
+            if found, let opener {
                 closer = match(opener: opener, closer: current, used: used)
             } else {
                 closer = current.next

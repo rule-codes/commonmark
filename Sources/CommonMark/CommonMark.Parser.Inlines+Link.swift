@@ -55,6 +55,7 @@ extension CommonMark.Parser.Inlines {
             append([UInt8(ascii: "]")])
             return
         }
+        processQuotes(bottom: opener.quote)
         processEmphasis(bottom: opener.delimiter)
         let content = collect(after: opener.piece, before: nil)
         let node: CommonMark.Inline =

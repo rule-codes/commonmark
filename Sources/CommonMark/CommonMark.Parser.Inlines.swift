@@ -7,6 +7,7 @@ extension CommonMark.Parser {
         let head = Piece()
         var tail: Piece
         var top: Run?
+        var quotes: Run?
         var brackets: [Bracket] = []
         var backticks: [Int: Int] = [:]
         var scannedBackticks = false
@@ -34,6 +35,7 @@ extension CommonMark.Parser.Inlines {
         while position < bytes.count {
             parseOne()
         }
+        processQuotes(bottom: nil)
         processEmphasis(bottom: nil)
         return collect(after: head, before: nil)
     }
@@ -139,13 +141,13 @@ extension CommonMark.Parser.Inlines {
         case UInt8(ascii: "["):
             position += 1
             let piece = append([byte])
-            push(Bracket(piece: piece, isImage: false, position: position, delimiter: top))
+            push(Bracket(piece: piece, isImage: false, position: position, delimiter: top, quote: quotes))
         case UInt8(ascii: "!"):
             position += 1
             if Scan.byte(bytes, position) == UInt8(ascii: "[") {
                 position += 1
                 let piece = append(Array("![".utf8))
-                push(Bracket(piece: piece, isImage: true, position: position, delimiter: top))
+                push(Bracket(piece: piece, isImage: true, position: position, delimiter: top, quote: quotes))
             } else {
                 append([byte])
             }

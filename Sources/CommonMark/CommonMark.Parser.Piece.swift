@@ -58,6 +58,7 @@ extension CommonMark.Parser {
         let isImage: Bool
         let position: Int
         let delimiter: Run?
+        let quote: Run?
         var isActive = true
         var hasBracketAfter = false
     }
