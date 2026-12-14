@@ -1,3 +1,5 @@
+import ASCII
+
 extension CommonMark {
     public struct Parser: Sendable {
         public var starts: [any Start]
@@ -28,30 +30,30 @@ extension CommonMark.Parser {
         return CommonMark.Document(blocks: converter.blocks(of: document))
     }
 
-    static func lines(of text: String) -> [[UInt8]] {
-        var lines: [[UInt8]] = []
-        var current: [UInt8] = []
+    static func lines(of text: String) -> [[Byte]] {
+        var lines: [[Byte]] = []
+        var current: [Byte] = []
         var previousWasReturn = false
-        for byte in text.utf8 {
+        for byte in [Byte](utf8: text) {
             switch byte {
-            case 0x0A:
+            case .ascii.lf:
                 if previousWasReturn {
                     previousWasReturn = false
                     continue
                 }
-                current.append(0x0A)
+                current.append(.ascii.lf)
                 lines.append(current)
                 current = []
 
-            case 0x0D:
-                current.append(0x0A)
+            case .ascii.cr:
+                current.append(.ascii.lf)
                 lines.append(current)
                 current = []
                 previousWasReturn = true
                 continue
 
-            case 0x00:
-                current.append(contentsOf: [0xEF, 0xBF, 0xBD])
+            case .ascii.nul:
+                current.append(contentsOf: [Byte](utf8: "\u{FFFD}"))
 
             default:
                 current.append(byte)
@@ -59,7 +61,7 @@ extension CommonMark.Parser {
             previousWasReturn = false
         }
         if !current.isEmpty {
-            current.append(0x0A)
+            current.append(.ascii.lf)
             lines.append(current)
         }
         return lines

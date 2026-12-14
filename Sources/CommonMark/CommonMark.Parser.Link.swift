@@ -1,3 +1,5 @@
+import ASCII
+
 extension CommonMark.Parser {
     enum Link {}
 }
@@ -5,12 +7,12 @@ extension CommonMark.Parser {
 extension CommonMark.Parser.Link {
     typealias Scan = CommonMark.Parser.Scan
 
-    static func label(_ bytes: [UInt8], at start: Int) -> (raw: ArraySlice<UInt8>, end: Int)? {
-        guard Scan.byte(bytes, start) == UInt8(ascii: "[") else { return nil }
+    static func label(_ bytes: [Byte], at start: Int) -> (raw: ArraySlice<Byte>, end: Int)? {
+        guard Scan.byte(bytes, start) == .ascii.leftSquareBracket else { return nil }
         var index = start + 1
         var length = 0
-        while let byte = Scan.byte(bytes, index), byte != UInt8(ascii: "["), byte != UInt8(ascii: "]") {
-            if byte == UInt8(ascii: "\\") {
+        while let byte = Scan.byte(bytes, index), byte != .ascii.leftSquareBracket, byte != .ascii.rightSquareBracket {
+            if byte == .ascii.backslash {
                 index += 1
                 length += 1
                 if Scan.isPunctuation(Scan.byte(bytes, index)) {
@@ -23,20 +25,20 @@ extension CommonMark.Parser.Link {
             }
             if length > 999 { return nil }
         }
-        guard Scan.byte(bytes, index) == UInt8(ascii: "]") else { return nil }
+        guard Scan.byte(bytes, index) == .ascii.rightSquareBracket else { return nil }
         return (bytes[(start + 1)..<index], index + 1)
     }
 
-    static func destination(_ bytes: [UInt8], at start: Int) -> (raw: ArraySlice<UInt8>, end: Int)? {
+    static func destination(_ bytes: [Byte], at start: Int) -> (raw: ArraySlice<Byte>, end: Int)? {
         var index = start
-        if Scan.byte(bytes, index) == UInt8(ascii: "<") {
+        if Scan.byte(bytes, index) == .ascii.lessThanSign {
             index += 1
             while let byte = Scan.byte(bytes, index) {
-                if byte == UInt8(ascii: ">") {
+                if byte == .ascii.greaterThanSign {
                     return (bytes[(start + 1)..<index], index + 1)
-                } else if byte == UInt8(ascii: "\\") {
+                } else if byte == .ascii.backslash {
                     index += 2
-                } else if byte == 0x0A || byte == 0x0D || byte == UInt8(ascii: "<") {
+                } else if byte == .ascii.lf || byte == .ascii.cr || byte == .ascii.lessThanSign {
                     return nil
                 } else {
                     index += 1
@@ -46,17 +48,17 @@ extension CommonMark.Parser.Link {
         }
         var depth = 0
         while let byte = Scan.byte(bytes, index) {
-            if byte == UInt8(ascii: "\\"), Scan.isPunctuation(Scan.byte(bytes, index + 1)) {
+            if byte == .ascii.backslash, Scan.isPunctuation(Scan.byte(bytes, index + 1)) {
                 index += 2
-            } else if byte == UInt8(ascii: "(") {
+            } else if byte == .ascii.leftParenthesis {
                 depth += 1
                 index += 1
                 if depth > 32 { return nil }
-            } else if byte == UInt8(ascii: ")") {
+            } else if byte == .ascii.rightParenthesis {
                 if depth == 0 { break }
                 depth -= 1
                 index += 1
-            } else if byte <= 0x20 || byte == 0x7F {
+            } else if Scan.isControlOrSpace(byte) {
                 if index == start { return nil }
                 break
             } else {
@@ -67,22 +69,22 @@ extension CommonMark.Parser.Link {
         return (bytes[start..<index], index)
     }
 
-    static func title(_ bytes: [UInt8], at start: Int) -> (raw: ArraySlice<UInt8>, end: Int)? {
+    static func title(_ bytes: [Byte], at start: Int) -> (raw: ArraySlice<Byte>, end: Int)? {
         guard let open = Scan.byte(bytes, start) else { return nil }
-        let close: UInt8
+        let close: Byte
         switch open {
-        case UInt8(ascii: "\""): close = UInt8(ascii: "\"")
-        case UInt8(ascii: "'"): close = UInt8(ascii: "'")
-        case UInt8(ascii: "("): close = UInt8(ascii: ")")
+        case .ascii.quotationMark: close = .ascii.quotationMark
+        case .ascii.apostrophe: close = .ascii.apostrophe
+        case .ascii.leftParenthesis: close = .ascii.rightParenthesis
         default: return nil
         }
         var index = start + 1
         while let byte = Scan.byte(bytes, index) {
-            if byte == UInt8(ascii: "\\"), Scan.isPunctuation(Scan.byte(bytes, index + 1)) {
+            if byte == .ascii.backslash, Scan.isPunctuation(Scan.byte(bytes, index + 1)) {
                 index += 2
             } else if byte == close {
                 return (bytes[(start + 1)..<index], index + 1)
-            } else if open == UInt8(ascii: "("), byte == UInt8(ascii: "(") {
+            } else if open == .ascii.leftParenthesis, byte == .ascii.leftParenthesis {
                 return nil
             } else {
                 index += 1
@@ -91,22 +93,22 @@ extension CommonMark.Parser.Link {
         return nil
     }
 
-    static func spaces(_ bytes: [UInt8], from start: Int) -> Int {
+    static func spaces(_ bytes: [Byte], from start: Int) -> Int {
         var index = start
         while let byte = Scan.byte(bytes, index), Scan.isWhitespace(byte) { index += 1 }
         return index
     }
 
-    static func spacesWithOneLineEnd(_ bytes: [UInt8], from start: Int) -> Int {
+    static func spacesWithOneLineEnd(_ bytes: [Byte], from start: Int) -> Int {
         var index = start
         while Scan.isSpaceOrTab(Scan.byte(bytes, index)) { index += 1 }
-        if Scan.byte(bytes, index) == 0x0A { index += 1 }
+        if Scan.byte(bytes, index) == .ascii.lf { index += 1 }
         while Scan.isSpaceOrTab(Scan.byte(bytes, index)) { index += 1 }
         return index
     }
 
-    static func normalized(_ label: ArraySlice<UInt8>) -> String? {
-        var collapsed: [UInt8] = []
+    static func normalized(_ label: ArraySlice<Byte>) -> String? {
+        var collapsed: [Byte] = []
         collapsed.reserveCapacity(label.count)
         var pendingSpace = false
         for byte in label {
@@ -114,7 +116,7 @@ extension CommonMark.Parser.Link {
                 pendingSpace = !collapsed.isEmpty
             } else {
                 if pendingSpace {
-                    collapsed.append(0x20)
+                    collapsed.append(.ascii.space)
                     pendingSpace = false
                 }
                 collapsed.append(byte)

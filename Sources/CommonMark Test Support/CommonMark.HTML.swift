@@ -1,3 +1,5 @@
+import ASCII
+
 public import CommonMark
 
 extension CommonMark {
@@ -175,24 +177,32 @@ extension CommonMark.HTML {
     }
 
     public static func escape(href: String) -> String {
-        let safe = Set("-_.+!*(),%#@?=;:/$~".utf8)
-        let digits = Array("0123456789ABCDEF".utf8)
-        var result: [UInt8] = []
-        for byte in href.utf8 {
-            let isAlphanumeric =
-                (byte >= 0x30 && byte <= 0x39) || (byte >= 0x41 && byte <= 0x5A) || (byte >= 0x61 && byte <= 0x7A)
-            if isAlphanumeric || safe.contains(byte) {
+        let safe = Set([Byte](utf8: "-_.+!*(),%#@?=;:/$~"))
+        var result: [Byte] = []
+        for byte in [Byte](utf8: href) {
+            if CommonMark.HTML.isAlphanumeric(byte) || safe.contains(byte) {
                 result.append(byte)
-            } else if byte == UInt8(ascii: "&") {
-                result.append(contentsOf: "&amp;".utf8)
-            } else if byte == UInt8(ascii: "'") {
-                result.append(contentsOf: "&#x27;".utf8)
+            } else if byte == .ascii.ampersand {
+                result.append(contentsOf: [Byte](utf8: "&amp;"))
+            } else if byte == .ascii.apostrophe {
+                result.append(contentsOf: [Byte](utf8: "&#x27;"))
             } else {
-                result.append(UInt8(ascii: "%"))
-                result.append(digits[Int(byte >> 4)])
-                result.append(digits[Int(byte & 0x0F)])
+                result.append(.ascii.percentSign)
+                for nibble in [byte.bitPattern >> 4, byte.bitPattern & 0x0F] {
+                    if let digit = ASCII.Hexadecimal.code(nibble) { result.append(digit.byte) }
+                }
             }
         }
         return String(decoding: result, as: UTF8.self)
+    }
+}
+
+extension CommonMark.HTML {
+    static func isAlphanumeric(_ byte: Byte) -> Bool {
+        do throws(ASCII.Code.Error) {
+            return try ASCII.Code(byte).isAlphanumeric
+        } catch {
+            return false
+        }
     }
 }

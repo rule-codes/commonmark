@@ -16,12 +16,14 @@ let package = Package(
         .library(name: "CommonMark Test Support", targets: ["CommonMark Test Support"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/whatwg-html", branch: "main")
+        .package(url: "https://github.com/rule-codes/ascii", branch: "main"),
+        .package(url: "https://github.com/rule-codes/whatwg-html", branch: "main"),
     ],
     targets: [
         .target(
             name: "CommonMark",
             dependencies: [
+                .product(name: "ASCII", package: "ascii"),
                 .product(name: "WHATWG HTML", package: "whatwg-html"),
                 .product(name: "WHATWG HTML Tokenizer", package: "whatwg-html"),
             ]
@@ -29,7 +31,8 @@ let package = Package(
         .target(
             name: "CommonMark Test Support",
             dependencies: [
-                .target(name: "CommonMark")
+                .target(name: "CommonMark"),
+                .product(name: "ASCII", package: "ascii"),
             ]
         ),
         .testTarget(

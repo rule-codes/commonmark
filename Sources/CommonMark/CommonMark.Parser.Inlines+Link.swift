@@ -1,38 +1,40 @@
+import ASCII
+
 extension CommonMark.Parser.Inlines {
     mutating func closeBracket() {
         position += 1
         let initial = position
         guard let opener = brackets.last else {
-            append([UInt8(ascii: "]")])
+            append([.ascii.rightSquareBracket])
             return
         }
         guard opener.isActive else {
             brackets.removeLast()
-            append([UInt8(ascii: "]")])
+            append([.ascii.rightSquareBracket])
             return
         }
         var destination: String?
         var title: String?
-        if Scan.byte(bytes, position) == UInt8(ascii: "("),
+        if Scan.byte(bytes, position) == .ascii.leftParenthesis,
             case let start = Link.spaces(bytes, from: position + 1),
             let parsed = Link.destination(bytes, at: start)
         {
             let titleStart = Link.spaces(bytes, from: parsed.end)
             var titleEnd = titleStart
-            var raw: ArraySlice<UInt8>?
+            var raw: ArraySlice<Byte>?
             if titleStart != parsed.end, let candidate = Link.title(bytes, at: titleStart) {
                 raw = candidate.raw
                 titleEnd = candidate.end
             }
             let end = Link.spaces(bytes, from: titleEnd)
-            if Scan.byte(bytes, end) == UInt8(ascii: ")") {
+            if Scan.byte(bytes, end) == .ascii.rightParenthesis {
                 position = end + 1
                 destination = String(decoding: CommonMark.Parser.Escape.unescape(parsed.raw), as: UTF8.self)
                 title = raw.map { String(decoding: CommonMark.Parser.Escape.unescape($0), as: UTF8.self) }
             }
         }
         if destination == nil {
-            var label: ArraySlice<UInt8>?
+            var label: ArraySlice<Byte>?
             if let parsed = Link.label(bytes, at: position) {
                 position = parsed.end
                 if !Scan.trimmed(Array(parsed.raw)).isEmpty {
@@ -52,7 +54,7 @@ extension CommonMark.Parser.Inlines {
         guard let destination else {
             brackets.removeLast()
             position = initial
-            append([UInt8(ascii: "]")])
+            append([.ascii.rightSquareBracket])
             return
         }
         processQuotes(bottom: opener.quote)

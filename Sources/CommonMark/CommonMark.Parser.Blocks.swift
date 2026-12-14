@@ -1,3 +1,5 @@
+import ASCII
+
 extension CommonMark.Parser {
     struct Blocks {
         let parser: CommonMark.Parser
@@ -19,7 +21,7 @@ extension CommonMark.Parser.Blocks {
     typealias Line = CommonMark.Parser.Line
     typealias Scan = CommonMark.Parser.Scan
 
-    mutating func process(_ bytes: [UInt8]) {
+    mutating func process(_ bytes: [Byte]) {
         lineNumber += 1
         var line = Line(bytes: bytes)
         line.findNextNonspace()
@@ -72,7 +74,7 @@ extension CommonMark.Parser.Blocks {
                 break
 
             case .quote:
-                if !line.isIndented, line.byte(at: line.nextNonspace) == UInt8(ascii: ">") {
+                if !line.isIndented, line.byte(at: line.nextNonspace) == .ascii.greaterThanSign {
                     line.advance(by: line.indent + 1, columns: true)
                     if Scan.isSpaceOrTab(line.byte(at: line.offset)) {
                         line.advance(by: 1, columns: true)
@@ -170,7 +172,7 @@ extension CommonMark.Parser.Blocks {
                 continue
             }
 
-            if !indented, next == UInt8(ascii: ">") {
+            if !indented, next == .ascii.greaterThanSign {
                 line.advance(by: line.nextNonspace + 1 - line.offset, columns: false)
                 if Scan.isSpaceOrTab(line.byte(at: line.offset)) {
                     line.advance(by: 1, columns: true)
@@ -272,8 +274,8 @@ extension CommonMark.Parser.Blocks {
             line = attempt
             if opening.takesLastParagraphLine, container.isParagraph {
                 var content = container.content
-                if content.last == 0x0A { content.removeLast() }
-                if let lastBreak = content.lastIndex(of: 0x0A) {
+                if content.last == .ascii.lf { content.removeLast() }
+                if let lastBreak = content.lastIndex(of: .ascii.lf) {
                     let before = Node(kind: .paragraph, startLine: container.startLine)
                     before.content = Array(content[...lastBreak])
                     before.isOpen = false
@@ -374,7 +376,7 @@ extension CommonMark.Parser.Blocks {
         if line.partiallyConsumedTab {
             offset += 1
             let spaces = 4 - (line.column % 4)
-            node.content.append(contentsOf: repeatElement(UInt8(ascii: " "), count: spaces))
+            node.content.append(contentsOf: repeatElement(.ascii.space, count: spaces))
         }
         if offset < line.bytes.count {
             node.content.append(contentsOf: line.bytes[offset...])
@@ -413,9 +415,9 @@ extension CommonMark.Parser.Blocks {
         case .code(let fence):
             if fence == nil {
                 Scan.removeTrailingBlankLines(&node.content)
-                node.content.append(0x0A)
+                node.content.append(.ascii.lf)
             } else {
-                let end = node.content.firstIndex(of: 0x0A) ?? node.content.count
+                let end = node.content.firstIndex(of: .ascii.lf) ?? node.content.count
                 node.info = Scan.trimmed(CommonMark.Parser.Escape.unescape(node.content[..<end]))
                 node.content.removeFirst(min(end + 1, node.content.count))
             }

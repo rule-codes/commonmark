@@ -1,11 +1,13 @@
+import ASCII
+
 extension CommonMark.Parser {
     final class Piece {
-        var text: [UInt8]
+        var text: [Byte]
         var node: CommonMark.Inline?
         var next: Piece?
         weak var previous: Piece?
 
-        init(text: [UInt8] = [], node: CommonMark.Inline? = nil) {
+        init(text: [Byte] = [], node: CommonMark.Inline? = nil) {
             self.text = text
             self.node = node
         }
@@ -30,7 +32,7 @@ extension CommonMark.Parser.Piece {
 
 extension CommonMark.Parser {
     final class Run {
-        let character: UInt8
+        let character: Byte
         var count: Int
         let original: Int
         let canOpen: Bool
@@ -40,7 +42,7 @@ extension CommonMark.Parser {
         var previous: Run?
         weak var next: Run?
 
-        init(character: UInt8, count: Int, canOpen: Bool, canClose: Bool, piece: Piece, rule: (any Delimiter)?) {
+        init(character: Byte, count: Int, canOpen: Bool, canClose: Bool, piece: Piece, rule: (any Delimiter)?) {
             self.character = character
             self.count = count
             self.original = count

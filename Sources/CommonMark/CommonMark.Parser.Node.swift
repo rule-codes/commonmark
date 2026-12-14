@@ -1,3 +1,5 @@
+import ASCII
+
 extension CommonMark.Parser {
     final class Node {
         var kind: Kind
@@ -6,8 +8,8 @@ extension CommonMark.Parser {
         var isOpen = true
         var lastLineBlank = false
         var lastLineChecked = false
-        var content: [UInt8] = []
-        var info: [UInt8] = []
+        var content: [Byte] = []
+        var info: [Byte] = []
         var isTight = true
         let startLine: Int
 
@@ -35,15 +37,15 @@ extension CommonMark.Parser.Node {
 
 extension CommonMark.Parser.Node {
     struct Marker {
-        var bullet: UInt8?
+        var bullet: Byte?
         var start: Int
-        var delimiter: UInt8
+        var delimiter: Byte?
         var padding: Int
         var offset: Int
     }
 
     struct Fence {
-        var character: UInt8
+        var character: Byte
         var length: Int
         var offset: Int
     }

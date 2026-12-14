@@ -1,6 +1,8 @@
+import ASCII
+
 extension CommonMark.Parser {
     struct Inlines {
-        let bytes: [UInt8]
+        let bytes: [Byte]
         let parser: CommonMark.Parser
         let references: References
         var position = 0
@@ -12,7 +14,7 @@ extension CommonMark.Parser {
         var backticks: [Int: Int] = [:]
         var scannedBackticks = false
 
-        init(_ content: [UInt8], parser: CommonMark.Parser, references: References) {
+        init(_ content: [Byte], parser: CommonMark.Parser, references: References) {
             var end = content.count
             while end > 0, Scan.isWhitespace(content[end - 1]) { end -= 1 }
             self.bytes = Array(content[..<end])
@@ -41,7 +43,7 @@ extension CommonMark.Parser.Inlines {
     }
 
     @discardableResult
-    mutating func append(_ text: [UInt8]) -> Piece {
+    mutating func append(_ text: [Byte]) -> Piece {
         let piece = Piece(text: text)
         piece.insert(after: tail)
         tail = piece
@@ -56,7 +58,7 @@ extension CommonMark.Parser.Inlines {
 
     func collect(after start: Piece, before end: Piece?) -> [CommonMark.Inline] {
         var result: [CommonMark.Inline] = []
-        var pending: [UInt8] = []
+        var pending: [Byte] = []
         var current = start.next
         while let piece = current, piece !== end {
             if let node = piece.node {
@@ -99,13 +101,13 @@ extension CommonMark.Parser.Inlines {
 }
 
 extension CommonMark.Parser.Inlines {
-    func isSpecial(_ byte: UInt8) -> Bool {
+    func isSpecial(_ byte: Byte) -> Bool {
         switch byte {
-        case 0x0A, UInt8(ascii: "`"), UInt8(ascii: "\\"), UInt8(ascii: "&"), UInt8(ascii: "<"),
-            UInt8(ascii: "*"), UInt8(ascii: "_"), UInt8(ascii: "["), UInt8(ascii: "]"), UInt8(ascii: "!"):
+        case .ascii.lf, .ascii.backtick, .ascii.backslash, .ascii.ampersand, .ascii.lessThanSign,
+            .ascii.asterisk, .ascii.underscore, .ascii.leftSquareBracket, .ascii.rightSquareBracket, .ascii.exclamationMark:
             return true
 
-        case UInt8(ascii: "'"), UInt8(ascii: "\""), UInt8(ascii: "-"), UInt8(ascii: "."):
+        case .ascii.apostrophe, .ascii.quotationMark, .ascii.hyphen, .ascii.period:
             return isSmart
 
         default:
@@ -113,23 +115,23 @@ extension CommonMark.Parser.Inlines {
         }
     }
 
-    func rule(for byte: UInt8) -> (any CommonMark.Parser.Delimiter)? {
+    func rule(for byte: Byte) -> (any CommonMark.Parser.Delimiter)? {
         parser.delimiters.first { $0.character == byte }
     }
 
     mutating func parseOne() {
         let byte = bytes[position]
         switch byte {
-        case 0x0A:
+        case .ascii.lf:
             newline()
 
-        case UInt8(ascii: "`"):
+        case .ascii.backtick:
             codeSpan()
 
-        case UInt8(ascii: "\\"):
+        case .ascii.backslash:
             backslash()
 
-        case UInt8(ascii: "&"):
+        case .ascii.ampersand:
             position += 1
             if let entity = CommonMark.Parser.Escape.reference(bytes, at: position - 1) {
                 position += entity.length - 1
@@ -138,37 +140,37 @@ extension CommonMark.Parser.Inlines {
                 append([byte])
             }
 
-        case UInt8(ascii: "<"):
+        case .ascii.lessThanSign:
             angle()
 
-        case UInt8(ascii: "*"), UInt8(ascii: "_"):
+        case .ascii.asterisk, .ascii.underscore:
             delimiter(byte)
 
-        case UInt8(ascii: "'") where isSmart, UInt8(ascii: "\"") where isSmart:
+        case .ascii.apostrophe where isSmart, .ascii.quotationMark where isSmart:
             delimiter(byte)
 
-        case UInt8(ascii: "["):
+        case .ascii.leftSquareBracket:
             position += 1
             let piece = append([byte])
             push(Bracket(piece: piece, isImage: false, position: position, delimiter: top, quote: quotes))
 
-        case UInt8(ascii: "!"):
+        case .ascii.exclamationMark:
             position += 1
-            if Scan.byte(bytes, position) == UInt8(ascii: "[") {
+            if Scan.byte(bytes, position) == .ascii.leftSquareBracket {
                 position += 1
-                let piece = append(Array("![".utf8))
+                let piece = append([Byte](utf8: "!["))
                 push(Bracket(piece: piece, isImage: true, position: position, delimiter: top, quote: quotes))
             } else {
                 append([byte])
             }
 
-        case UInt8(ascii: "]"):
+        case .ascii.rightSquareBracket:
             closeBracket()
 
-        case UInt8(ascii: "-") where isSmart:
+        case .ascii.hyphen where isSmart:
             hyphens()
 
-        case UInt8(ascii: ".") where isSmart:
+        case .ascii.period where isSmart:
             period()
 
         default:
@@ -196,7 +198,7 @@ extension CommonMark.Parser.Inlines {
             position += 1
         }
         var end = position
-        if Scan.byte(bytes, position) == 0x0A {
+        if Scan.byte(bytes, position) == .ascii.lf {
             while end > start, Scan.isWhitespace(bytes[end - 1]) { end -= 1 }
         }
         append(Array(bytes[start..<end]))
@@ -206,7 +208,7 @@ extension CommonMark.Parser.Inlines {
         let breakPosition = position
         position += 1
         while Scan.isSpaceOrTab(Scan.byte(bytes, position)) { position += 1 }
-        if breakPosition >= 2, bytes[breakPosition - 1] == 0x20, bytes[breakPosition - 2] == 0x20 {
+        if breakPosition >= 2, bytes[breakPosition - 1] == .ascii.space, bytes[breakPosition - 2] == .ascii.space {
             append(.lineBreak)
         } else {
             append(.softBreak)
@@ -219,25 +221,25 @@ extension CommonMark.Parser.Inlines {
         if let next, Scan.isPunctuation(next) {
             position += 1
             append([next])
-        } else if next == 0x0A {
+        } else if next == .ascii.lf {
             position += 1
             while Scan.isSpaceOrTab(Scan.byte(bytes, position)) { position += 1 }
             append(.lineBreak)
         } else {
-            append([UInt8(ascii: "\\")])
+            append([.ascii.backslash])
         }
     }
 
     mutating func codeSpan() {
         let start = position
-        while Scan.byte(bytes, position) == UInt8(ascii: "`") { position += 1 }
+        while Scan.byte(bytes, position) == .ascii.backtick { position += 1 }
         let length = position - start
         if let end = closingBackticks(length) {
             var code = Array(bytes[position..<(end - length)])
-            for index in code.indices where code[index] == 0x0A {
-                code[index] = 0x20
+            for index in code.indices where code[index] == .ascii.lf {
+                code[index] = .ascii.space
             }
-            if code.count >= 2, code.first == 0x20, code.last == 0x20, code.contains(where: { $0 != 0x20 }) {
+            if code.count >= 2, code.first == .ascii.space, code.last == .ascii.space, code.contains(where: { $0 != .ascii.space }) {
                 code = Array(code[1..<(code.count - 1)])
             }
             position = end
@@ -253,10 +255,10 @@ extension CommonMark.Parser.Inlines {
         }
         var index = position
         while index < bytes.count {
-            while index < bytes.count, bytes[index] != UInt8(ascii: "`") { index += 1 }
+            while index < bytes.count, bytes[index] != .ascii.backtick { index += 1 }
             if index >= bytes.count { break }
             let start = index
-            while index < bytes.count, bytes[index] == UInt8(ascii: "`") { index += 1 }
+            while index < bytes.count, bytes[index] == .ascii.backtick { index += 1 }
             let count = index - start
             backticks[count] = start
             if count == length {
@@ -280,7 +282,7 @@ extension CommonMark.Parser.Inlines {
             return
         }
         position += 1
-        append([UInt8(ascii: "<")])
+        append([.ascii.lessThanSign])
     }
 
     mutating func autolink() -> CommonMark.Inline? {
@@ -289,20 +291,20 @@ extension CommonMark.Parser.Inlines {
         if Scan.isLetter(Scan.byte(bytes, index)) {
             index += 1
             while let byte = Scan.byte(bytes, index),
-                Scan.isAlphanumeric(byte) || byte == UInt8(ascii: "+") || byte == UInt8(ascii: ".")
-                    || byte == UInt8(ascii: "-")
+                Scan.isAlphanumeric(byte) || byte == .ascii.plusSign || byte == .ascii.period
+                    || byte == .ascii.hyphen
             {
                 index += 1
             }
             let scheme = index - start
-            if scheme >= 2, scheme <= 32, Scan.byte(bytes, index) == UInt8(ascii: ":") {
+            if scheme >= 2, scheme <= 32, Scan.byte(bytes, index) == .ascii.colon {
                 index += 1
-                while let byte = Scan.byte(bytes, index), byte > 0x20, byte != UInt8(ascii: "<"),
-                    byte != UInt8(ascii: ">")
+                while let byte = Scan.byte(bytes, index), !Scan.isControlOrSpace(byte) || byte == .ascii.del, byte != .ascii.lessThanSign,
+                    byte != .ascii.greaterThanSign
                 {
                     index += 1
                 }
-                if Scan.byte(bytes, index) == UInt8(ascii: ">") {
+                if Scan.byte(bytes, index) == .ascii.greaterThanSign {
                     let uri = String(decoding: bytes[start..<index], as: UTF8.self)
                     position = index + 1
                     return .link(.init(destination: uri, title: nil, content: [.text(uri)]))
@@ -319,24 +321,24 @@ extension CommonMark.Parser.Inlines {
 
     func email(from start: Int) -> Int? {
         var index = start
-        let local = Array("!#$%&'*+/=?^_`{|}~-.".utf8)
+        let local = [Byte](utf8: "!#$%&'*+/=?^_`{|}~-.")
         while let byte = Scan.byte(bytes, index), Scan.isAlphanumeric(byte) || local.contains(byte) {
             index += 1
         }
-        guard index > start, Scan.byte(bytes, index) == UInt8(ascii: "@") else { return nil }
+        guard index > start, Scan.byte(bytes, index) == .ascii.commercialAt else { return nil }
         index += 1
         while true {
             guard Scan.isAlphanumeric(Scan.byte(bytes, index)) else { return nil }
             let labelStart = index
-            while let byte = Scan.byte(bytes, index), Scan.isAlphanumeric(byte) || byte == UInt8(ascii: "-") {
+            while let byte = Scan.byte(bytes, index), Scan.isAlphanumeric(byte) || byte == .ascii.hyphen {
                 index += 1
             }
-            guard index - labelStart <= 63, bytes[index - 1] != UInt8(ascii: "-") else { return nil }
-            if Scan.byte(bytes, index) == UInt8(ascii: ".") {
+            guard index - labelStart <= 63, bytes[index - 1] != .ascii.hyphen else { return nil }
+            if Scan.byte(bytes, index) == .ascii.period {
                 index += 1
                 continue
             }
-            return Scan.byte(bytes, index) == UInt8(ascii: ">") ? index : nil
+            return Scan.byte(bytes, index) == .ascii.greaterThanSign ? index : nil
         }
     }
 }
@@ -344,10 +346,10 @@ extension CommonMark.Parser.Inlines {
 extension CommonMark.Parser.Inlines {
     mutating func hyphens() {
         let start = position
-        while Scan.byte(bytes, position) == UInt8(ascii: "-") { position += 1 }
+        while Scan.byte(bytes, position) == .ascii.hyphen { position += 1 }
         let count = position - start
         if count == 1 {
-            append([UInt8(ascii: "-")])
+            append([.ascii.hyphen])
             return
         }
         var en = 0
@@ -363,24 +365,24 @@ extension CommonMark.Parser.Inlines {
             en = 2
             em = (count - 4) / 3
         }
-        var text: [UInt8] = []
-        for _ in 0..<em { text.append(contentsOf: Array("\u{2014}".utf8)) }
-        for _ in 0..<en { text.append(contentsOf: Array("\u{2013}".utf8)) }
+        var text: [Byte] = []
+        for _ in 0..<em { text.append(contentsOf: [Byte](utf8: "\u{2014}")) }
+        for _ in 0..<en { text.append(contentsOf: [Byte](utf8: "\u{2013}")) }
         append(text)
     }
 
     mutating func period() {
         position += 1
-        guard Scan.byte(bytes, position) == UInt8(ascii: ".") else {
-            append([UInt8(ascii: ".")])
+        guard Scan.byte(bytes, position) == .ascii.period else {
+            append([.ascii.period])
             return
         }
         position += 1
-        if Scan.byte(bytes, position) == UInt8(ascii: ".") {
+        if Scan.byte(bytes, position) == .ascii.period {
             position += 1
-            append(Array("\u{2026}".utf8))
+            append([Byte](utf8: "\u{2026}"))
         } else {
-            append(Array("..".utf8))
+            append([Byte](utf8: ".."))
         }
     }
 }

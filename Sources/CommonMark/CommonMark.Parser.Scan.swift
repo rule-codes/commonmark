@@ -1,59 +1,67 @@
+import ASCII
+
 extension CommonMark.Parser {
     enum Scan {}
 }
 
 extension CommonMark.Parser.Scan {
-    static func isSpaceOrTab(_ byte: UInt8?) -> Bool {
-        byte == 0x20 || byte == 0x09
+    static func code(_ byte: Byte?) -> ASCII.Code? {
+        guard let byte else { return nil }
+        do throws(ASCII.Code.Error) {
+            return try ASCII.Code(byte)
+        } catch {
+            return nil
+        }
     }
 
-    static func isLineEnd(_ byte: UInt8?) -> Bool {
-        byte == nil || byte == 0x0A || byte == 0x0D
+    static func isSpaceOrTab(_ byte: Byte?) -> Bool {
+        byte == .ascii.space || byte == .ascii.tab
     }
 
-    static func isWhitespace(_ byte: UInt8) -> Bool {
+    static func isLineEnd(_ byte: Byte?) -> Bool {
+        byte == nil || byte == .ascii.lf || byte == .ascii.cr
+    }
+
+    static func isWhitespace(_ byte: Byte) -> Bool {
         switch byte {
-        case 0x20, 0x09, 0x0A, 0x0B, 0x0C, 0x0D: true
+        case .ascii.space, .ascii.tab, .ascii.lf, .ascii.vtab, .ascii.ff, .ascii.cr: true
         default: false
         }
     }
 
-    static func isDigit(_ byte: UInt8?) -> Bool {
-        guard let byte else { return false }
-        return byte >= 0x30 && byte <= 0x39
+    static func isDigit(_ byte: Byte?) -> Bool {
+        code(byte)?.isDigit == true
     }
 
-    static func isLetter(_ byte: UInt8?) -> Bool {
-        guard let byte else { return false }
-        return (byte >= 0x41 && byte <= 0x5A) || (byte >= 0x61 && byte <= 0x7A)
+    static func isLetter(_ byte: Byte?) -> Bool {
+        code(byte)?.isLetter == true
     }
 
-    static func isAlphanumeric(_ byte: UInt8?) -> Bool {
-        isLetter(byte) || isDigit(byte)
+    static func isAlphanumeric(_ byte: Byte?) -> Bool {
+        code(byte)?.isAlphanumeric == true
     }
 
-    static func isHexadecimal(_ byte: UInt8?) -> Bool {
-        guard let byte else { return false }
-        return isDigit(byte) || (byte >= 0x41 && byte <= 0x46) || (byte >= 0x61 && byte <= 0x66)
+    static func isHexadecimal(_ byte: Byte?) -> Bool {
+        code(byte)?.isHexDigit == true
     }
 
-    static func isPunctuation(_ byte: UInt8?) -> Bool {
-        guard let byte else { return false }
-        switch byte {
-        case 0x21...0x2F, 0x3A...0x40, 0x5B...0x60, 0x7B...0x7E: return true
-        default: return false
-        }
+    static func isPunctuation(_ byte: Byte?) -> Bool {
+        code(byte)?.isPunctuation == true
     }
 
-    static func byte(_ bytes: [UInt8], _ index: Int) -> UInt8? {
+    static func isControlOrSpace(_ byte: Byte) -> Bool {
+        byte == .ascii.space || code(byte)?.isControl == true
+    }
+
+    static func byte(_ bytes: [Byte], _ index: Int) -> Byte? {
         index >= 0 && index < bytes.count ? bytes[index] : nil
     }
 
-    static func lowercased(_ byte: UInt8) -> UInt8 {
-        byte >= 0x41 && byte <= 0x5A ? byte + 0x20 : byte
+    static func lowercased(_ byte: Byte) -> Byte {
+        code(byte)?.lowercased().byte ?? byte
     }
 
-    static func trimmed(_ bytes: [UInt8]) -> [UInt8] {
+    static func trimmed(_ bytes: [Byte]) -> [Byte] {
         var start = bytes.startIndex
         var end = bytes.endIndex
         while start < end, isWhitespace(bytes[start]) { start += 1 }
@@ -61,11 +69,11 @@ extension CommonMark.Parser.Scan {
         return Array(bytes[start..<end])
     }
 
-    static func removeTrailingBlankLines(_ content: inout [UInt8]) {
+    static func removeTrailingBlankLines(_ content: inout [Byte]) {
         var index = content.count - 1
         while index >= 0 {
             let byte = content[index]
-            if byte != 0x20, byte != 0x09, byte != 0x0A, byte != 0x0D { break }
+            if !isSpaceOrTab(byte), byte != .ascii.lf, byte != .ascii.cr { break }
             index -= 1
         }
         if index < 0 {
@@ -73,7 +81,7 @@ extension CommonMark.Parser.Scan {
             return
         }
         while index < content.count {
-            if content[index] == 0x0A || content[index] == 0x0D {
+            if content[index] == .ascii.lf || content[index] == .ascii.cr {
                 content.removeSubrange(index...)
                 return
             }
@@ -83,15 +91,15 @@ extension CommonMark.Parser.Scan {
 }
 
 extension CommonMark.Parser.Scan {
-    static func headingStart(_ bytes: [UInt8], at start: Int) -> (level: Int, length: Int)? {
+    static func headingStart(_ bytes: [Byte], at start: Int) -> (level: Int, length: Int)? {
         var index = start
-        while byte(bytes, index) == UInt8(ascii: "#"), index - start < 7 {
+        while byte(bytes, index) == .ascii.numberSign, index - start < 7 {
             index += 1
         }
         let level = index - start
         guard level >= 1, level <= 6 else { return nil }
         let next = byte(bytes, index)
-        if next == 0x0A || next == nil {
+        if next == .ascii.lf || next == nil {
             return (level, level + 1)
         }
         guard isSpaceOrTab(next) else { return nil }
@@ -99,11 +107,11 @@ extension CommonMark.Parser.Scan {
         return (level, index - start)
     }
 
-    static func headingEnd(_ bytes: [UInt8], from offset: Int) -> Int {
+    static func headingEnd(_ bytes: [Byte], from offset: Int) -> Int {
         var end = bytes.count
         while end > offset, isWhitespace(bytes[end - 1]) { end -= 1 }
         var index = end - 1
-        while index >= offset, bytes[index] == UInt8(ascii: "#") { index -= 1 }
+        while index >= offset, bytes[index] == .ascii.numberSign { index -= 1 }
         if index != end - 1 {
             if index < offset {
                 return offset
@@ -116,24 +124,24 @@ extension CommonMark.Parser.Scan {
         return end
     }
 
-    static func openingFence(_ bytes: [UInt8], at start: Int) -> (character: UInt8, length: Int)? {
+    static func openingFence(_ bytes: [Byte], at start: Int) -> (character: Byte, length: Int)? {
         guard let character = byte(bytes, start),
-            character == UInt8(ascii: "`") || character == UInt8(ascii: "~")
+            character == .ascii.backtick || character == .ascii.tilde
         else { return nil }
         var index = start
         while byte(bytes, index) == character { index += 1 }
         let length = index - start
         guard length >= 3 else { return nil }
-        if character == UInt8(ascii: "`") {
-            while let next = byte(bytes, index), next != 0x0A {
-                if next == UInt8(ascii: "`") { return nil }
+        if character == .ascii.backtick {
+            while let next = byte(bytes, index), next != .ascii.lf {
+                if next == .ascii.backtick { return nil }
                 index += 1
             }
         }
         return (character, length)
     }
 
-    static func closingFence(_ bytes: [UInt8], at start: Int, character: UInt8) -> Int {
+    static func closingFence(_ bytes: [Byte], at start: Int, character: Byte) -> Int {
         var index = start
         while byte(bytes, index) == character { index += 1 }
         let length = index - start
@@ -142,24 +150,24 @@ extension CommonMark.Parser.Scan {
         return isLineEnd(byte(bytes, index)) ? length : 0
     }
 
-    static func setextLevel(_ bytes: [UInt8], at start: Int) -> Int? {
+    static func setextLevel(_ bytes: [Byte], at start: Int) -> Int? {
         guard let character = byte(bytes, start),
-            character == UInt8(ascii: "=") || character == UInt8(ascii: "-")
+            character == .ascii.equalsSign || character == .ascii.hyphen
         else { return nil }
         var index = start
         while byte(bytes, index) == character { index += 1 }
         while isSpaceOrTab(byte(bytes, index)) { index += 1 }
         guard isLineEnd(byte(bytes, index)) else { return nil }
-        return character == UInt8(ascii: "=") ? 1 : 2
+        return character == .ascii.equalsSign ? 1 : 2
     }
 
-    static func isThematicBreak(_ bytes: [UInt8], at start: Int) -> Bool {
+    static func isThematicBreak(_ bytes: [Byte], at start: Int) -> Bool {
         guard let character = byte(bytes, start),
-            character == UInt8(ascii: "*") || character == UInt8(ascii: "-") || character == UInt8(ascii: "_")
+            character == .ascii.asterisk || character == .ascii.hyphen || character == .ascii.underscore
         else { return false }
         var count = 0
         var index = start
-        while let next = byte(bytes, index), next != 0x0A {
+        while let next = byte(bytes, index), next != .ascii.lf {
             if next == character {
                 count += 1
             } else if !isSpaceOrTab(next) {
@@ -171,27 +179,27 @@ extension CommonMark.Parser.Scan {
     }
 
     static func listMarker(
-        _ bytes: [UInt8],
+        _ bytes: [Byte],
         at start: Int,
         interruptsParagraph: Bool
     ) -> (length: Int, marker: CommonMark.Parser.Node.Marker)? {
         guard let first = byte(bytes, start) else { return nil }
         var index = start
         var marker: CommonMark.Parser.Node.Marker
-        if first == UInt8(ascii: "*") || first == UInt8(ascii: "-") || first == UInt8(ascii: "+") {
+        if first == .ascii.asterisk || first == .ascii.hyphen || first == .ascii.plusSign {
             index += 1
-            marker = .init(bullet: first, start: 0, delimiter: 0, padding: 0, offset: 0)
+            marker = .init(bullet: first, start: 0, delimiter: nil, padding: 0, offset: 0)
         } else if isDigit(first) {
             var number = 0
             var digits = 0
             repeat {
-                number = number * 10 + Int(bytes[index] - 0x30)
+                number = number * 10 + Int(code(bytes[index]).flatMap(ASCII.Decimal.value) ?? 0)
                 index += 1
                 digits += 1
             } while digits < 9 && isDigit(byte(bytes, index))
             if interruptsParagraph, number != 1 { return nil }
             guard let delimiter = byte(bytes, index),
-                delimiter == UInt8(ascii: ".") || delimiter == UInt8(ascii: ")")
+                delimiter == .ascii.period || delimiter == .ascii.rightParenthesis
             else { return nil }
             index += 1
             marker = .init(bullet: nil, start: number, delimiter: delimiter, padding: 0, offset: 0)

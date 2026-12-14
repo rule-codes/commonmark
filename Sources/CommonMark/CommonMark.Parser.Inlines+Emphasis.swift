@@ -1,10 +1,12 @@
+import ASCII
+
 extension CommonMark.Parser.Inlines {
     typealias Unicode = CommonMark.Parser.Unicode
 
-    mutating func delimiter(_ character: UInt8) {
+    mutating func delimiter(_ character: Byte) {
         let start = position
         let before = Unicode.scalar(bytes, before: start)
-        let isQuote = character == UInt8(ascii: "'") || character == UInt8(ascii: "\"")
+        let isQuote = character == .ascii.apostrophe || character == .ascii.quotationMark
         if isQuote {
             position += 1
         } else {
@@ -20,7 +22,7 @@ extension CommonMark.Parser.Inlines {
             && (!Unicode.isPunctuation(before) || Unicode.isWhitespace(after) || Unicode.isPunctuation(after))
         let canOpen: Bool
         let canClose: Bool
-        if character == UInt8(ascii: "_") {
+        if character == .ascii.underscore {
             canOpen = left && (!right || Unicode.isPunctuation(before))
             canClose = right && (!left || Unicode.isPunctuation(after))
         } else if isQuote {
@@ -30,16 +32,16 @@ extension CommonMark.Parser.Inlines {
             canOpen = left
             canClose = right
         }
-        let text: [UInt8] =
-            if character == UInt8(ascii: "'") {
-                Array("\u{2019}".utf8)
-            } else if character == UInt8(ascii: "\"") {
-                Array((canClose ? "\u{201D}" : "\u{201C}").utf8)
+        let text: [Byte] =
+            if character == .ascii.apostrophe {
+                [Byte](utf8: "\u{2019}")
+            } else if character == .ascii.quotationMark {
+                [Byte](utf8: canClose ? "\u{201D}" : "\u{201C}")
             } else {
                 Array(bytes[start..<position])
             }
         let piece = append(text)
-        let rule = character == UInt8(ascii: "*") || character == UInt8(ascii: "_") || isQuote ? nil : rule(for: character)
+        let rule = character == .ascii.asterisk || character == .ascii.underscore || isQuote ? nil : rule(for: character)
         if let rule, !rule.accepts(run: count) {
             return
         }
@@ -66,7 +68,7 @@ extension CommonMark.Parser.Inlines {
     }
 
     mutating func processEmphasis(bottom: Run?) {
-        var openersBottom: [Int: Run] = [:]
+        var openersBottom: [Bottom: Run] = [:]
         var closer = top
         while let current = closer, current.previous !== bottom {
             closer = current.previous
@@ -76,11 +78,11 @@ extension CommonMark.Parser.Inlines {
                 closer = current.next
                 continue
             }
-            let isEmphasis = current.character == UInt8(ascii: "*") || current.character == UInt8(ascii: "_")
+            let isEmphasis = current.character == .ascii.asterisk || current.character == .ascii.underscore
             let key =
                 isEmphasis
-                ? Int(current.character) * 8 + (current.canOpen ? 4 : 0) + current.original % 3
-                : Int(current.character) * 8
+                ? Bottom(character: current.character, canOpen: current.canOpen, remainder: current.original % 3)
+                : Bottom(character: current.character, canOpen: false, remainder: 0)
             var opener = current.previous
             var found = false
             var used = 0
@@ -161,7 +163,7 @@ extension CommonMark.Parser.Inlines {
     }
 
     mutating func processQuotes(bottom: Run?) {
-        var openersBottom: [UInt8: Run] = [:]
+        var openersBottom: [Byte: Run] = [:]
         var closer = quotes
         while let current = closer, current.previous !== bottom {
             closer = current.previous
@@ -169,7 +171,7 @@ extension CommonMark.Parser.Inlines {
         while let current = closer {
             closer = current.next
             guard current.canClose else { continue }
-            let isSingle = current.character == UInt8(ascii: "'")
+            let isSingle = current.character == .ascii.apostrophe
             var opener = current.previous
             while let candidate = opener, candidate !== bottom, candidate !== openersBottom[current.character] {
                 if candidate.canOpen, candidate.character == current.character { break }
@@ -178,9 +180,9 @@ extension CommonMark.Parser.Inlines {
             if let candidate = opener, candidate === bottom || candidate === openersBottom[current.character] {
                 opener = nil
             }
-            current.piece.text = Array((isSingle ? "\u{2019}" : "\u{201D}").utf8)
+            current.piece.text = [Byte](utf8: isSingle ? "\u{2019}" : "\u{201D}")
             if let opener {
-                opener.piece.text = Array((isSingle ? "\u{2018}" : "\u{201C}").utf8)
+                opener.piece.text = [Byte](utf8: isSingle ? "\u{2018}" : "\u{201C}")
                 var between = current.previous
                 while let run = between, run !== opener {
                     between = run.previous
@@ -198,5 +200,13 @@ extension CommonMark.Parser.Inlines {
         while let current = quotes, current !== bottom {
             removeQuote(current)
         }
+    }
+}
+
+extension CommonMark.Parser.Inlines {
+    struct Bottom: Hashable {
+        let character: Byte
+        let canOpen: Bool
+        let remainder: Int
     }
 }

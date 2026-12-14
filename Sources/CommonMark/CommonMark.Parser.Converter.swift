@@ -1,3 +1,5 @@
+import ASCII
+
 extension CommonMark.Parser {
     struct Converter {
         let parser: CommonMark.Parser
@@ -6,7 +8,7 @@ extension CommonMark.Parser {
 }
 
 extension CommonMark.Parser.Converter {
-    func inlines(_ content: [UInt8]) -> [CommonMark.Inline] {
+    func inlines(_ content: [Byte]) -> [CommonMark.Inline] {
         var inlines = CommonMark.Parser.Inlines(content, parser: parser, references: references)
         return inlines.parse()
     }
@@ -46,12 +48,12 @@ extension CommonMark.Parser.Converter {
 
         case .html:
             var content = node.content
-            if content.last == 0x0A { content.removeLast() }
+            if content.last == .ascii.lf { content.removeLast() }
             return .html(String(decoding: content, as: UTF8.self))
 
         case .extension(let block):
             return block.finish(blocks(of: node)) { text in
-                inlines(Array(text.utf8))
+                inlines([Byte](utf8: text))
             }
         }
     }
