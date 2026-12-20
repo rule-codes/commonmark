@@ -21,37 +21,6 @@ extension CommonMark.Parser {
 }
 
 extension CommonMark.Parser.Node {
-    enum Kind {
-        case document
-        case quote
-        case list(Marker)
-        case item(Marker)
-        case paragraph
-        case heading(level: Int, isSetext: Bool)
-        case thematicBreak
-        case code(Fence?)
-        case html(Int)
-        case `extension`(any CommonMark.Parser.Block)
-    }
-}
-
-extension CommonMark.Parser.Node {
-    struct Marker {
-        var bullet: Byte?
-        var start: Int
-        var delimiter: Byte?
-        var padding: Int
-        var offset: Int
-    }
-
-    struct Fence {
-        var character: Byte
-        var length: Int
-        var offset: Int
-    }
-}
-
-extension CommonMark.Parser.Node {
     var container: CommonMark.Parser.Container.Kind {
         switch kind {
         case .document: .document

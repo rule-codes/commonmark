@@ -27,6 +27,6 @@ extension CommonMark.Parser.HTML {
 
     static func contains(_ terminator: String, in line: Grammar.Input) -> Bool {
         var input = line
-        return (try? Grammar.through(terminator).parse(&input)) != nil
+        return Grammar.through(terminator).attempt(&input) != nil
     }
 }

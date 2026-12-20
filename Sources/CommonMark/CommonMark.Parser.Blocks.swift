@@ -196,13 +196,13 @@ extension CommonMark.Parser.Blocks {
             } else if !indented, container.isParagraph, let level = CommonMark.Parser.Grammar.Setext().match(line.bytes, at: line.nextNonspace)?.output {
                 if define(in: container) {
                     container.kind = .heading(level: level, isSetext: true)
-                    line.advance(by: line.bytes.count - 1 - line.offset, columns: false)
+                    line.advance(by: line.bytes.endIndex - 1 - line.offset, columns: false)
                 }
             } else if !indented, !(container.isParagraph && !allMatched),
                 CommonMark.Parser.Grammar.Break().match(line.bytes, at: line.nextNonspace) != nil
             {
                 container = add(.thematicBreak, to: container)
-                line.advance(by: line.bytes.count - 1 - line.offset, columns: false)
+                line.advance(by: line.bytes.endIndex - 1 - line.offset, columns: false)
             } else if !indented,
                 let parsed = CommonMark.Parser.Grammar.List.Marker(interruptsParagraph: container.isParagraph)
                     .match(line.bytes, at: line.nextNonspace)?.output

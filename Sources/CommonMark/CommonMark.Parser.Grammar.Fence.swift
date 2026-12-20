@@ -16,11 +16,11 @@ extension CommonMark.Parser.Grammar.Fence {
 
     func parse(_ input: inout Input) throws(Failure) -> Output {
         guard let character = input.first, character == .ascii.backtick || character == .ascii.tilde,
-            let fence = try? Grammar.run(Cardinal(3)..., { $0 == character }).parse(&input)
+            let fence = Grammar.run(Cardinal(3)..., { $0 == character }).attempt(&input)
         else { throw .mismatch }
         if character == .ascii.backtick {
             var info = input
-            _ = try? Grammar.run(Cardinal.zero..., { $0 != .ascii.lf && $0 != .ascii.backtick }).parse(&info)
+            _ = Grammar.run(Cardinal.zero..., { $0 != .ascii.lf && $0 != .ascii.backtick }).attempt(&info)
             guard info.first != .ascii.backtick else { throw .mismatch }
         }
         return (character, fence.count)

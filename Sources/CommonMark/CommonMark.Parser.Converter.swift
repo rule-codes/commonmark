@@ -37,7 +37,7 @@ extension CommonMark.Parser.Converter {
             return .paragraph(inlines(node.content))
 
         case .heading(let level, _):
-            return .heading(.init(level: level, content: inlines(node.content)))
+            return .heading(.init(level: Cardinal(UInt(level)), content: inlines(node.content)))
 
         case .thematicBreak:
             return .thematicBreak

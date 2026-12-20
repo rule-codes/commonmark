@@ -1,4 +1,5 @@
 public import ASCII
+public import Cardinal
 
 extension CommonMark.Parser {
     public struct Line: Sendable {
@@ -20,7 +21,11 @@ extension CommonMark.Parser {
 extension CommonMark.Parser.Line {
     public var isIndented: Bool { indent >= 4 }
 
-    public func byte(at index: Int) -> Byte? {
+    public func byte(at index: Cardinal) -> Byte? {
+        byte(at: Int(clamping: index))
+    }
+
+    func byte(at index: Int) -> Byte? {
         index < bytes.count ? bytes[index] : nil
     }
 
@@ -32,7 +37,11 @@ extension CommonMark.Parser.Line {
         bytes[min(nextNonspace, bytes.count)...]
     }
 
-    public mutating func advance(by count: Int, columns: Bool) {
+    public mutating func advance(by count: Cardinal, in unit: Unit) {
+        advance(by: Int(clamping: count), columns: unit == .columns)
+    }
+
+    mutating func advance(by count: Int, columns: Bool) {
         var count = count
         while count > 0, offset < bytes.count {
             let byte = bytes[offset]

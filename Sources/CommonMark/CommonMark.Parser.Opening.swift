@@ -3,7 +3,7 @@ extension CommonMark.Parser {
         public var block: any Block
         public var takesLastParagraphLine: Bool
 
-        public init(block: any Block, takesLastParagraphLine: Bool = false) {
+        public init(block: some Block, takesLastParagraphLine: Bool = false) {
             self.block = block
             self.takesLastParagraphLine = takesLastParagraphLine
         }

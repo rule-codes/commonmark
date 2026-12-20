@@ -1,9 +1,11 @@
+public import Cardinal
+
 extension CommonMark.Block {
     public struct Heading: Sendable {
-        public var level: Int
+        public var level: Cardinal
         public var content: [CommonMark.Inline]
 
-        public init(level: Int, content: [CommonMark.Inline]) {
+        public init(level: Cardinal, content: [CommonMark.Inline]) {
             self.level = level
             self.content = content
         }

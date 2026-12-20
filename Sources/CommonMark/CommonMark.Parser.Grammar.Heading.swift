@@ -16,7 +16,7 @@ extension CommonMark.Parser.Grammar.Heading {
 
     func parse(_ input: inout Input) throws(Failure) -> Output {
         let start = input.startIndex
-        guard let hashes = try? Grammar.run(Cardinal.one...Cardinal(6), { $0 == .ascii.numberSign }).parse(&input) else {
+        guard let hashes = Grammar.run(Cardinal.one...Cardinal(6), { $0 == .ascii.numberSign }).attempt(&input) else {
             throw .mismatch
         }
         let level = hashes.count

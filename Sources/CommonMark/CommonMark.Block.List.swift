@@ -11,20 +11,3 @@ extension CommonMark.Block {
         }
     }
 }
-
-extension CommonMark.Block.List {
-    public enum Kind: Sendable, Equatable {
-        case bullet
-        case ordered(start: Int)
-    }
-}
-
-extension CommonMark.Block.List {
-    public struct Item: Sendable {
-        public var blocks: [CommonMark.Block]
-
-        public init(blocks: [CommonMark.Block]) {
-            self.blocks = blocks
-        }
-    }
-}

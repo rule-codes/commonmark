@@ -17,7 +17,7 @@ extension CommonMark.Parser.Grammar.Break {
     func parse(_ input: inout Input) throws(Failure) {
         guard let character = input.first,
             character == .ascii.asterisk || character == .ascii.hyphen || character == .ascii.underscore,
-            let line = try? Grammar.run(Cardinal.zero..., { $0 == character || Grammar.Scan.isSpaceOrTab($0) }).parse(&input),
+            let line = Grammar.run(Cardinal.zero..., { $0 == character || Grammar.Scan.isSpaceOrTab($0) }).attempt(&input),
             input.first == nil || input.first == .ascii.lf,
             line.count(where: { $0 == character }) >= 3
         else { throw .mismatch }

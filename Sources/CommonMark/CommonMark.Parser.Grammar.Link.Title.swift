@@ -16,9 +16,9 @@ extension CommonMark.Parser.Grammar.Link.Title {
 
     func parse(_ input: inout Input) throws(Failure) -> Output {
         guard
-            let open = try? Grammar.byte({
+            let open = Grammar.byte({
                 $0 == .ascii.quotationMark || $0 == .ascii.apostrophe || $0 == .ascii.leftParenthesis
-            }).parse(&input)
+            }).attempt(&input)
         else { throw .mismatch }
         let close = open == .ascii.leftParenthesis ? Byte.ascii.rightParenthesis : open
         let whole = input

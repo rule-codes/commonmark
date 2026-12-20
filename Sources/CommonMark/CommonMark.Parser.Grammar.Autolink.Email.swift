@@ -17,19 +17,19 @@ extension CommonMark.Parser.Grammar.Autolink.Email {
     static let local = Set([Byte](utf8: "!#$%&'*+/=?^_`{|}~-."))
 
     func parse(_ input: inout Input) throws(Failure) -> Output {
-        guard (try? Grammar.literal("<").parse(&input)) != nil else { throw .mismatch }
+        guard Grammar.literal("<").attempt(&input) != nil else { throw .mismatch }
         let whole = input
-        guard (try? Grammar.run(Cardinal.one..., { Grammar.Scan.isAlphanumeric($0) || Self.local.contains($0) }).parse(&input)) != nil,
-            (try? Grammar.literal("@").parse(&input)) != nil
+        guard Grammar.run(Cardinal.one..., { Grammar.Scan.isAlphanumeric($0) || Self.local.contains($0) }).attempt(&input) != nil,
+            Grammar.literal("@").attempt(&input) != nil
         else { throw .mismatch }
         repeat {
             guard Grammar.Scan.isAlphanumeric(input.first),
-                let label = try? Grammar.run(Cardinal.one...Cardinal(63), { Grammar.Scan.isAlphanumeric($0) || $0 == .ascii.hyphen }).parse(&input),
+                let label = Grammar.run(Cardinal.one...Cardinal(63), { Grammar.Scan.isAlphanumeric($0) || $0 == .ascii.hyphen }).attempt(&input),
                 label.last != .ascii.hyphen
             else { throw .mismatch }
-        } while (try? Grammar.literal(".").parse(&input)) != nil
+        } while Grammar.literal(".").attempt(&input) != nil
         let address = whole[whole.startIndex..<input.startIndex]
-        guard (try? Grammar.literal(">").parse(&input)) != nil else { throw .mismatch }
+        guard Grammar.literal(">").attempt(&input) != nil else { throw .mismatch }
         return address
     }
 }

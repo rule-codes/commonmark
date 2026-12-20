@@ -18,25 +18,25 @@ extension CommonMark.Parser.Grammar.HTML.Inline {
         if Grammar.starts(input, with: "</") {
             return try Grammar.HTML.Closing().parse(&input)
         }
-        if (try? Grammar.literal("<?").parse(&input)) != nil {
+        if Grammar.literal("<?").attempt(&input) != nil {
             return try Self.through("?>", &input)
         }
-        if (try? Grammar.literal("<!--").parse(&input)) != nil {
-            if (try? Grammar.literal(">").parse(&input)) != nil { return }
-            if (try? Grammar.literal("->").parse(&input)) != nil { return }
+        if Grammar.literal("<!--").attempt(&input) != nil {
+            if Grammar.literal(">").attempt(&input) != nil { return }
+            if Grammar.literal("->").attempt(&input) != nil { return }
             return try Self.through("-->", &input)
         }
-        if (try? Grammar.literal("<![CDATA[").parse(&input)) != nil {
+        if Grammar.literal("<![CDATA[").attempt(&input) != nil {
             return try Self.through("]]>", &input)
         }
-        if (try? Grammar.literal("<!").parse(&input)) != nil {
-            guard (try? Grammar.byte({ Grammar.Scan.isLetter($0) }).parse(&input)) != nil else { throw .mismatch }
+        if Grammar.literal("<!").attempt(&input) != nil {
+            guard Grammar.byte({ Grammar.Scan.isLetter($0) }).attempt(&input) != nil else { throw .mismatch }
             return try Self.through(">", &input)
         }
         try Grammar.HTML.Open().parse(&input)
     }
 
     static func through(_ terminator: String, _ input: inout Input) throws(Failure) {
-        guard (try? Grammar.through(terminator).parse(&input)) != nil else { throw .mismatch }
+        guard Grammar.through(terminator).attempt(&input) != nil else { throw .mismatch }
     }
 }

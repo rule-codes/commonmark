@@ -1,3 +1,5 @@
+public import Cardinal
+
 public import WHATWG_HTML
 
 extension CommonMark.HTML.Element {
@@ -12,8 +14,8 @@ extension CommonMark.HTML.Element {
 }
 
 extension CommonMark.HTML.Element.Heading {
-    public init(level: Int) {
-        switch level {
+    public init(level: Cardinal) {
+        switch level.rawValue {
         case ...1: self = .h1(.init())
         case 2: self = .h2(.init())
         case 3: self = .h3(.init())
@@ -23,7 +25,7 @@ extension CommonMark.HTML.Element.Heading {
         }
     }
 
-    public var level: Int {
+    public var level: Cardinal {
         switch self {
         case .h1: 1
         case .h2: 2

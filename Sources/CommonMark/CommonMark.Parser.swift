@@ -6,13 +6,9 @@ extension CommonMark {
         public var delimiters: [any Delimiter]
         public var punctuation: Punctuation
 
-        public init(
-            starts: [any Start] = [],
-            delimiters: [any Delimiter] = [],
-            punctuation: Punctuation = .literal
-        ) {
-            self.starts = starts
-            self.delimiters = delimiters
+        public init(punctuation: Punctuation = .literal) {
+            self.starts = []
+            self.delimiters = []
             self.punctuation = punctuation
         }
     }

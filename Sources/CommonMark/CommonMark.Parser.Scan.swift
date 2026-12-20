@@ -70,7 +70,7 @@ extension CommonMark.Parser.Scan {
     }
 
     static func removeTrailingBlankLines(_ content: inout [Byte]) {
-        var index = content.count - 1
+        var index = content.endIndex - 1
         while index >= 0 {
             let byte = content[index]
             if !isSpaceOrTab(byte), byte != .ascii.lf, byte != .ascii.cr { break }

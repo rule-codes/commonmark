@@ -10,12 +10,10 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `.package(url: "https://github.com/rule-codes/commonmark", branch: "main")`
 - `.product(name: "CommonMark", package: "commonmark")`
-- `.product(name: "CommonMark Test Support", package: "commonmark")`
 
 ## Products
 
 - `CommonMark` (library)
-- `CommonMark Test Support` (library)
 
 ## Platforms
 

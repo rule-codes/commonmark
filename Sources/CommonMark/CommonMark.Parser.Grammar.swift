@@ -16,7 +16,7 @@ extension CommonMark.Parser.Grammar {
 
     static func starts(_ input: Input, with text: String) -> Bool {
         var probe = input
-        return (try? literal(text).parse(&probe)) != nil
+        return literal(text).attempt(&probe) != nil
     }
 
     static func run<Bounds: Cardinal.Range>(
@@ -50,6 +50,16 @@ extension Parsing where Input == ArraySlice<Byte>, Output: Copyable & Escapable 
         do {
             let output = try parse(&input)
             return (output, input.startIndex)
+        } catch {
+            return nil
+        }
+    }
+}
+
+extension Parsing where Input == ArraySlice<Byte>, Output: Copyable & Escapable {
+    func attempt(_ input: inout Input) -> Output? {
+        do {
+            return try parse(&input)
         } catch {
             return nil
         }

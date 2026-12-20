@@ -15,7 +15,7 @@ extension CommonMark.Parser.Grammar.Link.Label {
     typealias Grammar = CommonMark.Parser.Grammar
 
     func parse(_ input: inout Input) throws(Failure) -> Output {
-        guard (try? Grammar.literal("[").parse(&input)) != nil else { throw .mismatch }
+        guard Grammar.literal("[").attempt(&input) != nil else { throw .mismatch }
         let whole = input
         let start = input.startIndex
         while let byte = input.first, byte != .ascii.leftSquareBracket, byte != .ascii.rightSquareBracket {
@@ -26,7 +26,7 @@ extension CommonMark.Parser.Grammar.Link.Label {
             guard input.startIndex - start <= 999 else { throw .mismatch }
         }
         let raw = whole[start..<input.startIndex]
-        guard (try? Grammar.literal("]").parse(&input)) != nil else { throw .mismatch }
+        guard Grammar.literal("]").attempt(&input) != nil else { throw .mismatch }
         return raw
     }
 }

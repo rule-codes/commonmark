@@ -31,21 +31,21 @@ extension CommonMark.Parser.Grammar.HTML.Attribute {
     }
 
     func parse(_ input: inout Input) throws(Failure) {
-        guard (try? Grammar.byte(Self.starts).parse(&input)) != nil else { throw .mismatch }
-        _ = try? Grammar.run(Cardinal.zero..., Self.continues).parse(&input)
+        guard Grammar.byte(Self.starts).attempt(&input) != nil else { throw .mismatch }
+        _ = Grammar.run(Cardinal.zero..., Self.continues).attempt(&input)
         var value = input
         Grammar.HTML.whitespace(&value)
-        guard (try? Grammar.literal("=").parse(&value)) != nil else { return }
+        guard Grammar.literal("=").attempt(&value) != nil else { return }
         Grammar.HTML.whitespace(&value)
         try Self.value(&value)
         input = value
     }
 
     static func value(_ input: inout Input) throws(Failure) {
-        if let quote = try? Grammar.byte({ $0 == .ascii.apostrophe || $0 == .ascii.quotationMark }).parse(&input) {
-            guard (try? Grammar.through(String(UnicodeScalar(quote.bitPattern))).parse(&input)) != nil else { throw .mismatch }
+        if let quote = Grammar.byte({ $0 == .ascii.apostrophe || $0 == .ascii.quotationMark }).attempt(&input) {
+            guard Grammar.through(String(UnicodeScalar(quote.bitPattern))).attempt(&input) != nil else { throw .mismatch }
             return
         }
-        guard (try? Grammar.run(Cardinal.one..., unquoted).parse(&input)) != nil else { throw .mismatch }
+        guard Grammar.run(Cardinal.one..., unquoted).attempt(&input) != nil else { throw .mismatch }
     }
 }

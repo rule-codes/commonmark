@@ -35,20 +35,20 @@ extension CommonMark.Parser.Grammar.HTML.Block {
 
     func parse(_ input: inout Input) throws(Failure) -> Output {
         let start = input
-        guard (try? Grammar.literal("<").parse(&input)) != nil else { throw .mismatch }
+        guard Grammar.literal("<").attempt(&input) != nil else { throw .mismatch }
         var name = input
-        if let tag = try? Grammar.HTML.Name().parse(&name), Self.raw.contains(tag), Self.ends(name) {
+        if let tag = Grammar.HTML.Name().attempt(&name), Self.raw.contains(tag), Self.ends(name) {
             return 1
         }
         for (kind, opening) in [(2, "<!--"), (3, "<?")] where Grammar.starts(start, with: opening) {
             return kind
         }
         var declaration = start
-        if (try? Grammar.literal("<!").parse(&declaration)) != nil, Grammar.Scan.isLetter(declaration.first) { return 4 }
+        if Grammar.literal("<!").attempt(&declaration) != nil, Grammar.Scan.isLetter(declaration.first) { return 4 }
         if Grammar.starts(start, with: "<![CDATA[") { return 5 }
         var block = input
-        _ = try? Grammar.literal("/").parse(&block)
-        if let tag = try? Grammar.HTML.Name().parse(&block), Self.blocks.contains(tag),
+        _ = Grammar.literal("/").attempt(&block)
+        if let tag = Grammar.HTML.Name().attempt(&block), Self.blocks.contains(tag),
             Self.ends(block) || Grammar.starts(block, with: "/>")
         {
             return 6
@@ -59,7 +59,7 @@ extension CommonMark.Parser.Grammar.HTML.Block {
             try Grammar.HTML.Closing().parse(&tag)
         } else {
             var probe = input
-            guard let name = try? Grammar.HTML.Name().parse(&probe), !Self.raw.contains(name) else { throw .mismatch }
+            guard let name = Grammar.HTML.Name().attempt(&probe), !Self.raw.contains(name) else { throw .mismatch }
             try Grammar.HTML.Open().parse(&tag)
         }
         Grammar.spacesOrTabs(&tag)

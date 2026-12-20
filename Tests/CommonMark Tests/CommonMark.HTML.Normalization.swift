@@ -1,29 +1,6 @@
-public import CommonMark
+import CommonMark
 import WHATWG_HTML
 import WHATWG_HTML_Tokenizer
-
-extension CommonMark.HTML {
-    public static func normalized(_ html: String) -> String {
-        var normalization = Normalization()
-        var tokenizer = WHATWG.HTML.Tokenizer(html)
-        var text = ""
-        while let token = tokenizer.next() {
-            if case .text(let data) = token {
-                text += data
-                continue
-            }
-            if !text.isEmpty {
-                normalization.data(text)
-                text = ""
-            }
-            normalization.token(token)
-        }
-        if !text.isEmpty {
-            normalization.data(text)
-        }
-        return normalization.output.trimmed
-    }
-}
 
 extension CommonMark.HTML {
     struct Normalization {
@@ -114,21 +91,5 @@ extension CommonMark.HTML.Normalization {
             }
         }
         return result
-    }
-}
-
-extension String {
-    var trimmed: String {
-        String(drop { $0.isWhitespace }.trailingTrimmed)
-    }
-}
-
-extension StringProtocol {
-    var trailingTrimmed: String {
-        var end = endIndex
-        while end > startIndex, self[index(before: end)].isWhitespace {
-            end = index(before: end)
-        }
-        return String(self[..<end])
     }
 }

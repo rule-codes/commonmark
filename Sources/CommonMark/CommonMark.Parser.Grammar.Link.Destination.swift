@@ -15,7 +15,7 @@ extension CommonMark.Parser.Grammar.Link.Destination {
     typealias Grammar = CommonMark.Parser.Grammar
 
     func parse(_ input: inout Input) throws(Failure) -> Output {
-        if (try? Grammar.literal("<").parse(&input)) != nil {
+        if Grammar.literal("<").attempt(&input) != nil {
             return try angled(&input)
         }
         return try bare(&input)

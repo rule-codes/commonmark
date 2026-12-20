@@ -16,7 +16,7 @@ extension CommonMark.Parser.Grammar.Setext {
 
     func parse(_ input: inout Input) throws(Failure) -> Output {
         guard let character = input.first, character == .ascii.equalsSign || character == .ascii.hyphen,
-            (try? Grammar.run(Cardinal.one..., { $0 == character }).parse(&input)) != nil
+            Grammar.run(Cardinal.one..., { $0 == character }).attempt(&input) != nil
         else { throw .mismatch }
         Grammar.spacesOrTabs(&input)
         guard Grammar.isLineEnd(input) else { throw .mismatch }

@@ -15,7 +15,7 @@ extension CommonMark.Parser.Grammar.HTML.Open {
     typealias Grammar = CommonMark.Parser.Grammar
 
     func parse(_ input: inout Input) throws(Failure) {
-        guard (try? Grammar.literal("<").parse(&input)) != nil else { throw .mismatch }
+        guard Grammar.literal("<").attempt(&input) != nil else { throw .mismatch }
         _ = try Grammar.HTML.Name().parse(&input)
         while true {
             var attribute = input
@@ -27,7 +27,7 @@ extension CommonMark.Parser.Grammar.HTML.Open {
             input = attribute
         }
         Grammar.HTML.whitespace(&input)
-        _ = try? Grammar.literal("/").parse(&input)
-        guard (try? Grammar.literal(">").parse(&input)) != nil else { throw .mismatch }
+        _ = Grammar.literal("/").attempt(&input)
+        guard Grammar.literal(">").attempt(&input) != nil else { throw .mismatch }
     }
 }

@@ -17,9 +17,9 @@ extension CommonMark.Parser.Grammar.Reference.Entity {
     typealias Grammar = CommonMark.Parser.Grammar
 
     func parse(_ input: inout Input) throws(Failure) -> Output {
-        guard (try? Grammar.literal("&").parse(&input)) != nil,
-            let name = try? Grammar.run(Cardinal.one...Cardinal(32), { Grammar.Scan.isAlphanumeric($0) }).parse(&input),
-            (try? Grammar.literal(";").parse(&input)) != nil,
+        guard Grammar.literal("&").attempt(&input) != nil,
+            let name = Grammar.run(Cardinal.one...Cardinal(32), { Grammar.Scan.isAlphanumeric($0) }).attempt(&input),
+            Grammar.literal(";").attempt(&input) != nil,
             let characters = WHATWG.HTML.Tokenizer.Reference.characters(named: String(decoding: name + [.ascii.semicolon], as: UTF8.self))
         else { throw .mismatch }
         return [Byte](utf8: characters)

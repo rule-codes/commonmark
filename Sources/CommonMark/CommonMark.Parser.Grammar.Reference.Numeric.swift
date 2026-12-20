@@ -16,14 +16,14 @@ extension CommonMark.Parser.Grammar.Reference.Numeric {
     typealias Grammar = CommonMark.Parser.Grammar
 
     func parse(_ input: inout Input) throws(Failure) -> Output {
-        guard (try? Grammar.literal("&#").parse(&input)) != nil else { throw .mismatch }
-        let value: UInt32?
-        if (try? Grammar.byte({ $0 == .ascii.x || $0 == .ascii.X }).parse(&input)) != nil {
-            value = try? ASCII.Hexadecimal.Parser<Input, UInt32>(count: .atMost(6)).parse(&input)
-        } else {
-            value = try? ASCII.Decimal.Parser<Input, UInt32>(count: .atMost(7)).parse(&input)
-        }
-        guard let value, (try? Grammar.literal(";").parse(&input)) != nil else { throw .mismatch }
+        guard Grammar.literal("&#").attempt(&input) != nil else { throw .mismatch }
+        let value: UInt32? =
+            if Grammar.byte({ $0 == .ascii.x || $0 == .ascii.X }).attempt(&input) != nil {
+                ASCII.Hexadecimal.Parser<Input, UInt32>(count: .atMost(6)).attempt(&input)
+            } else {
+                ASCII.Decimal.Parser<Input, UInt32>(count: .atMost(7)).attempt(&input)
+            }
+        guard let value, Grammar.literal(";").attempt(&input) != nil else { throw .mismatch }
         let scalar: Unicode.Scalar = if value != 0, let valid = Unicode.Scalar(value) { valid } else { "\u{FFFD}" }
         return [Byte](utf8: String(Character(scalar)))
     }

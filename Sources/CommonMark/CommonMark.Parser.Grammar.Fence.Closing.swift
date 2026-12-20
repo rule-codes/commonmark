@@ -18,7 +18,7 @@ extension CommonMark.Parser.Grammar.Fence.Closing {
 
     func parse(_ input: inout Input) throws(Failure) -> Output {
         let character = character
-        guard let fence = try? Grammar.run(Cardinal(3)..., { $0 == character }).parse(&input) else { throw .mismatch }
+        guard let fence = Grammar.run(Cardinal(3)..., { $0 == character }).attempt(&input) else { throw .mismatch }
         Grammar.spacesOrTabs(&input)
         guard Grammar.isLineEnd(input) else { throw .mismatch }
         return fence.count

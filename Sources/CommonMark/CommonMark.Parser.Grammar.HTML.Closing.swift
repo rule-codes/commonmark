@@ -15,9 +15,9 @@ extension CommonMark.Parser.Grammar.HTML.Closing {
     typealias Grammar = CommonMark.Parser.Grammar
 
     func parse(_ input: inout Input) throws(Failure) {
-        guard (try? Grammar.literal("</").parse(&input)) != nil else { throw .mismatch }
+        guard Grammar.literal("</").attempt(&input) != nil else { throw .mismatch }
         _ = try Grammar.HTML.Name().parse(&input)
         Grammar.HTML.whitespace(&input)
-        guard (try? Grammar.literal(">").parse(&input)) != nil else { throw .mismatch }
+        guard Grammar.literal(">").attempt(&input) != nil else { throw .mismatch }
     }
 }
