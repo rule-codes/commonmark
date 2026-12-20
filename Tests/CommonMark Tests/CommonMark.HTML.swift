@@ -6,7 +6,7 @@ import WHATWG_HTML_Tokenizer
 extension CommonMark.HTML {
     static func serialized(_ nodes: [Node]) -> String {
         var output = ""
-        for node in nodes {
+        for node in Fragment(nodes) {
             write(node, within: .block, into: &output)
         }
         return output
@@ -44,7 +44,7 @@ extension CommonMark.HTML {
         }
     }
 
-    static func write(_ node: Node, within level: Level, into output: inout String) {
+    static func write(_ node: Fragment.Item, within level: Level, into output: inout String) {
         switch node {
         case .element(let element, let children):
             write(element, children: children, into: &output)
@@ -66,7 +66,7 @@ extension CommonMark.HTML {
         }
     }
 
-    static func write(_ element: Element, children: [Node], into output: inout String) {
+    static func write(_ element: Element, children: Fragment, into output: inout String) {
         let name = element.tag
         let attributes = element.attributes
         var open = "<" + name

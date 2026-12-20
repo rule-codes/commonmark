@@ -1,6 +1,6 @@
 extension CommonMark.HTML {
-    public indirect enum Node: Sendable {
-        case element(CommonMark.HTML.Element, [CommonMark.HTML.Node])
+    public enum Node: Sendable {
+        case element(CommonMark.HTML.Element, end: Int)
         case text(String)
         case raw(String)
         case block(any CommonMark.Block.Extension)
