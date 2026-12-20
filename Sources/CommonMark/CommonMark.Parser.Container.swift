@@ -7,5 +7,6 @@ extension CommonMark.Parser {
         public let paragraph: [Byte]
         public let parent: Kind?
         public let parentBlock: (any Block)?
+        public let isEmpty: Bool
     }
 }

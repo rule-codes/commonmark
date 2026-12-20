@@ -31,6 +31,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - An entity reference is decoded only with a name from WHATWG HTML's named character references that ends in `;`, or as a decimal or hexadecimal number; a number that is zero or no Unicode scalar becomes U+FFFD.
 - A link reference definition is not in the tree. A reference link holds the destination and title of the first definition of its label; labels match after case folding and collapsing whitespace.
 - Adjacent text is one `text` inline.
-- The starts of extensions are tried, in order, before CommonMark's own block starts. A start may take the last line of the open paragraph; the paragraph's earlier lines stay a paragraph.
+- The starts of extensions are tried, in order, before CommonMark's own block starts. A start may take the last line of the open paragraph; the paragraph's earlier lines stay a paragraph. `Container.isEmpty` is true while the container a start sees holds no block yet, as a list item does on the line of its marker.
 - A line for which an open extension block's `closes(_:)` is true closes that block and every block inside it, unless a code block or an HTML block is the innermost open block. The innermost such block is closed.
 - A delimiter of an extension follows the flanking rules of `*`. A run its `accepts(run:)` refuses is text, and an opener and a closer pair when `pairs(opener:closer:)` gives the number of characters each gives up.

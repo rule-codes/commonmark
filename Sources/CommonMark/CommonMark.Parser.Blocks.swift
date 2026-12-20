@@ -296,7 +296,8 @@ extension CommonMark.Parser.Blocks {
             block: block,
             paragraph: paragraph,
             parent: parentKind,
-            parentBlock: parentBlock
+            parentBlock: parentBlock,
+            isEmpty: node.first == nil
         )
         for start in parser.starts {
             var attempt = self.line(line.position)
