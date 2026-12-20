@@ -128,3 +128,33 @@ extension CommonMark.Document {
         self.init(output.array(from: 0))
     }
 }
+
+extension CommonMark.Document {
+    public var plainText: String {
+        Self.lines(blocks).joined(separator: "\n")
+    }
+
+    static func lines(_ blocks: [CommonMark.Block]) -> [String] {
+        blocks.flatMap { block -> [String] in
+            switch block {
+            case .paragraph(let content):
+                [content.plainText]
+
+            case .heading(let heading):
+                [heading.content.plainText]
+
+            case .code(let code):
+                code.text.split(separator: "\n").map(String.init)
+
+            case .quote(let blocks):
+                lines(blocks)
+
+            case .list(let list):
+                list.items.flatMap { lines($0.blocks) }
+
+            case .thematicBreak, .html, .extension:
+                []
+            }
+        }
+    }
+}

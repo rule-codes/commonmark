@@ -169,6 +169,26 @@ extension CommonMark.Document {
             }
 
             @Test
+            func `reads as plain text one line per block, without markup`() {
+                let document = CommonMark.Document(
+                    html:
+                        "<h2>Garden <em>notes</em></h2><p>Welcome to <a href=\"https://example.test\">the garden</a>.</p><ul><li>One</li><li>Two</li></ul><blockquote><p>Wise</p></blockquote><hr><pre>a\nb</pre>"
+                )
+                #expect(document.plainText == "Garden notes\nWelcome to the garden.\nOne\nTwo\nWise\na b")
+            }
+
+            @Test
+            func `reads code as its lines and leaves out breaks and raw HTML`() {
+                let document = CommonMark.Document(blocks: [
+                    .paragraph([.text("one"), .softBreak, .text("two")]),
+                    .thematicBreak,
+                    .code(.init(info: "swift", text: "let a = 1\nlet b = 2\n")),
+                    .html("<div>raw</div>"),
+                ])
+                #expect(document.plainText == "one two\nlet a = 1\nlet b = 2")
+            }
+
+            @Test
             func `hashes equal documents equally`() {
                 let first = CommonMark.Document(html: Test.builder)
                 let second = CommonMark.Document(html: Test.builder)
