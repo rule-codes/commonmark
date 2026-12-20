@@ -12,7 +12,7 @@ extension CommonMark.Parser {
         public internal(set) var isBlank: Bool = false
         var partiallyConsumedTab: Bool = false
 
-        init(bytes: [Byte]) {
+        public init(bytes: [Byte]) {
             self.bytes = bytes
         }
     }
