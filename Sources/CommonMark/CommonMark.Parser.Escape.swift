@@ -7,28 +7,36 @@ extension CommonMark.Parser {
 extension CommonMark.Parser.Escape {
     typealias Scan = CommonMark.Parser.Scan
 
-    static func unescape(_ bytes: ArraySlice<Byte>) -> [Byte] {
-        let source = Array(bytes)
+    static func unescape(_ bytes: Span<Byte>) -> String {
+        var plain = true
+        for index in bytes.indices where bytes[index] == .ascii.backslash || bytes[index] == .ascii.ampersand {
+            plain = false
+            break
+        }
+        if plain {
+            return CommonMark.Parser.Text.string(bytes)
+        }
         var result: [Byte] = []
-        result.reserveCapacity(source.count)
+        result.reserveCapacity(bytes.count)
         var index = 0
-        while index < source.count {
-            let byte = source[index]
-            if byte == .ascii.backslash, Scan.isPunctuation(Scan.byte(source, index + 1)) {
-                result.append(source[index + 1])
+        while index < bytes.count {
+            let byte = bytes[index]
+            if byte == .ascii.backslash, Scan.isPunctuation(Scan.byte(bytes, index + 1)) {
+                result.append(bytes[index + 1])
                 index += 2
-            } else if byte == .ascii.ampersand, let entity = reference(source, at: index) {
-                result.append(contentsOf: entity.output)
+            } else if byte == .ascii.ampersand, let entity = reference(bytes, at: index) {
+                CommonMark.Parser.Text.append(entity.output, to: &result)
                 index = entity.end
             } else {
                 result.append(byte)
                 index += 1
             }
         }
-        return result
+        return CommonMark.Parser.Text.string(result.span)
     }
 
-    static func reference(_ bytes: [Byte], at start: Int) -> (output: [Byte], end: Int)? {
-        CommonMark.Parser.Grammar.Reference.Numeric().match(bytes, at: start) ?? CommonMark.Parser.Grammar.Reference.Entity().match(bytes, at: start)
+    static func reference(_ bytes: Span<Byte>, at start: Int) -> (output: String, end: Int)? {
+        CommonMark.Parser.Grammar.Reference.Numeric().match(bytes, at: start)
+            ?? CommonMark.Parser.Grammar.Reference.Entity().match(bytes, at: start)
     }
 }

@@ -6,7 +6,7 @@ extension CommonMark.Parser.Grammar.HTML {
 }
 
 extension CommonMark.Parser.Grammar.HTML.Closing {
-    typealias Input = ArraySlice<Byte>
+    typealias Input = CommonMark.Parser.Grammar.Input
 
     typealias Output = Void
 
@@ -15,9 +15,9 @@ extension CommonMark.Parser.Grammar.HTML.Closing {
     typealias Grammar = CommonMark.Parser.Grammar
 
     func parse(_ input: inout Input) throws(Failure) {
-        guard Grammar.literal("</").attempt(&input) != nil else { throw .mismatch }
+        guard input.take("</") else { throw .mismatch }
         _ = try Grammar.HTML.Name().parse(&input)
         Grammar.HTML.whitespace(&input)
-        guard Grammar.literal(">").attempt(&input) != nil else { throw .mismatch }
+        guard input.take(.ascii.greaterThanSign) else { throw .mismatch }
     }
 }

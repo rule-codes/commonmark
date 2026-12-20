@@ -6,7 +6,7 @@ extension CommonMark.Parser.Grammar.HTML {
 }
 
 extension CommonMark.Parser.Grammar.HTML.Attribute {
-    typealias Input = ArraySlice<Byte>
+    typealias Input = CommonMark.Parser.Grammar.Input
 
     typealias Output = Void
 
@@ -31,21 +31,24 @@ extension CommonMark.Parser.Grammar.HTML.Attribute {
     }
 
     func parse(_ input: inout Input) throws(Failure) {
-        guard Grammar.byte(Self.starts).attempt(&input) != nil else { throw .mismatch }
-        _ = Grammar.run(Cardinal.zero..., Self.continues).attempt(&input)
+        guard input.take(where: { Self.starts($0) }) != nil else { throw .mismatch }
+        _ = input.run(minimum: 0, where: Self.continues)
         var value = input
         Grammar.HTML.whitespace(&value)
-        guard Grammar.literal("=").attempt(&value) != nil else { return }
+        guard value.take(.ascii.equalsSign) else { return }
         Grammar.HTML.whitespace(&value)
         try Self.value(&value)
         input = value
     }
 
     static func value(_ input: inout Input) throws(Failure) {
-        if let quote = Grammar.byte({ $0 == .ascii.apostrophe || $0 == .ascii.quotationMark }).attempt(&input) {
-            guard Grammar.through(String(UnicodeScalar(quote.bitPattern))).attempt(&input) != nil else { throw .mismatch }
-            return
+        if let quote = input.take(where: { $0 == .ascii.apostrophe || $0 == .ascii.quotationMark }) {
+            while let byte = input.first {
+                input.advance()
+                if byte == quote { return }
+            }
+            throw .mismatch
         }
-        guard Grammar.run(Cardinal.one..., unquoted).attempt(&input) != nil else { throw .mismatch }
+        guard input.run(minimum: 1, where: unquoted) != nil else { throw .mismatch }
     }
 }

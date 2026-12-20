@@ -6,27 +6,26 @@ extension CommonMark.Parser.Grammar.Link {
 }
 
 extension CommonMark.Parser.Grammar.Link.Label {
-    typealias Input = ArraySlice<Byte>
+    typealias Input = CommonMark.Parser.Grammar.Input
 
-    typealias Output = ArraySlice<Byte>
+    typealias Output = Range<Int>
 
     typealias Failure = CommonMark.Parser.Grammar.Error
 
     typealias Grammar = CommonMark.Parser.Grammar
 
     func parse(_ input: inout Input) throws(Failure) -> Output {
-        guard Grammar.literal("[").attempt(&input) != nil else { throw .mismatch }
-        let whole = input
-        let start = input.startIndex
+        guard input.take(.ascii.leftSquareBracket) else { throw .mismatch }
+        let start = input.index
         while let byte = input.first, byte != .ascii.leftSquareBracket, byte != .ascii.rightSquareBracket {
-            input = input.dropFirst()
+            input.advance()
             if byte == .ascii.backslash, Grammar.Scan.isPunctuation(input.first) {
-                input = input.dropFirst()
+                input.advance()
             }
-            guard input.startIndex - start <= 999 else { throw .mismatch }
+            guard input.index - start <= 999 else { throw .mismatch }
         }
-        let raw = whole[start..<input.startIndex]
-        guard Grammar.literal("]").attempt(&input) != nil else { throw .mismatch }
+        let raw = start..<input.index
+        guard input.take(.ascii.rightSquareBracket) else { throw .mismatch }
         return raw
     }
 }

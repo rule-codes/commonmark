@@ -1,5 +1,4 @@
 import ASCII
-import Cursor
 import Parser
 
 extension CommonMark.Parser.Grammar.List {
@@ -9,7 +8,7 @@ extension CommonMark.Parser.Grammar.List {
 }
 
 extension CommonMark.Parser.Grammar.List.Marker {
-    typealias Input = ArraySlice<Byte>
+    typealias Input = CommonMark.Parser.Grammar.Input
 
     typealias Output = (length: Int, marker: CommonMark.Parser.Node.Marker)
 
@@ -18,24 +17,24 @@ extension CommonMark.Parser.Grammar.List.Marker {
     typealias Grammar = CommonMark.Parser.Grammar
 
     func parse(_ input: inout Input) throws(Failure) -> Output {
-        let start = input.startIndex
+        let start = input.index
         let marker: CommonMark.Parser.Node.Marker
-        if let bullet = Grammar.byte({ $0 == .ascii.asterisk || $0 == .ascii.hyphen || $0 == .ascii.plusSign }).attempt(&input) {
+        if let bullet = input.take(where: { $0 == .ascii.asterisk || $0 == .ascii.hyphen || $0 == .ascii.plusSign }) {
             marker = .init(bullet: bullet, start: 0, delimiter: nil, padding: 0, offset: 0)
-        } else if let number = ASCII.Decimal.Parser<Input, Int>(count: .atMost(9)).attempt(&input),
+        } else if let number = Grammar.decimal(&input, maximum: 9),
             !(interruptsParagraph && number != 1),
-            let delimiter = Grammar.byte({ $0 == .ascii.period || $0 == .ascii.rightParenthesis }).attempt(&input)
+            let delimiter = input.take(where: { $0 == .ascii.period || $0 == .ascii.rightParenthesis })
         {
             marker = .init(bullet: nil, start: number, delimiter: delimiter, padding: 0, offset: 0)
         } else {
             throw .mismatch
         }
-        guard let after = input.first, Grammar.Scan.isWhitespace(after) else { throw .mismatch }
+        guard input.first.map(Grammar.Scan.isWhitespace) ?? true else { throw .mismatch }
         if interruptsParagraph {
             var rest = input
-            Grammar.spacesOrTabs(&rest)
-            guard !Grammar.isLineEnd(rest) else { throw .mismatch }
+            rest.spacesOrTabs()
+            guard !rest.isLineEnd else { throw .mismatch }
         }
-        return (input.startIndex - start, marker)
+        return (input.index - start, marker)
     }
 }

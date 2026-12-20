@@ -8,20 +8,22 @@ extension CommonMark.Parser.Grammar.Reference {
 }
 
 extension CommonMark.Parser.Grammar.Reference.Entity {
-    typealias Input = ArraySlice<Byte>
+    typealias Input = CommonMark.Parser.Grammar.Input
 
-    typealias Output = [Byte]
+    typealias Output = String
 
     typealias Failure = CommonMark.Parser.Grammar.Error
 
     typealias Grammar = CommonMark.Parser.Grammar
 
     func parse(_ input: inout Input) throws(Failure) -> Output {
-        guard Grammar.literal("&").attempt(&input) != nil,
-            let name = Grammar.run(Cardinal.one...Cardinal(32), { Grammar.Scan.isAlphanumeric($0) }).attempt(&input),
-            Grammar.literal(";").attempt(&input) != nil,
-            let characters = WHATWG.HTML.Tokenizer.Reference.characters(named: String(decoding: name + [.ascii.semicolon], as: UTF8.self))
+        guard input.take(.ascii.ampersand),
+            let name = input.run(minimum: 1, maximum: 32, where: { Grammar.Scan.isAlphanumeric($0) }),
+            input.take(.ascii.semicolon),
+            let characters = WHATWG.HTML.Tokenizer.Reference.characters(
+                named: CommonMark.Parser.Text.string(input.bytes.extracting(name.lowerBound..<(name.upperBound + 1)))
+            )
         else { throw .mismatch }
-        return [Byte](utf8: characters)
+        return characters
     }
 }

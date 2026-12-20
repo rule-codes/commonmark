@@ -8,7 +8,7 @@ extension CommonMark.Parser.Grammar.HTML {
 }
 
 extension CommonMark.Parser.Grammar.HTML.Block {
-    typealias Input = ArraySlice<Byte>
+    typealias Input = CommonMark.Parser.Grammar.Input
 
     typealias Output = Int
 
@@ -16,40 +16,44 @@ extension CommonMark.Parser.Grammar.HTML.Block {
 
     typealias Grammar = CommonMark.Parser.Grammar
 
-    static let raw: Set<[Byte]> = Set(["script", "pre", "style", "textarea"].map { [Byte](utf8: $0) })
+    static let raw: [StaticString] = ["script", "pre", "style", "textarea"]
 
-    static let blocks: Set<[Byte]> = Set(
-        [
-            "address", "article", "aside", "base", "basefont", "blockquote", "body", "caption", "center",
-            "col", "colgroup", "dd", "details", "dialog", "dir", "div", "dl", "dt", "fieldset", "figcaption",
-            "figure", "footer", "form", "frame", "frameset", "h1", "h2", "h3", "h4", "h5", "h6", "head",
-            "header", "hr", "html", "iframe", "legend", "li", "link", "main", "menu", "menuitem", "nav",
-            "noframes", "ol", "optgroup", "option", "p", "param", "search", "section", "summary", "table",
-            "tbody", "td", "tfoot", "th", "thead", "title", "tr", "track", "ul",
-        ].map { [Byte](utf8: $0) }
-    )
+    static let blocks: [StaticString] = [
+        "address", "article", "aside", "base", "basefont", "blockquote", "body", "caption", "center",
+        "col", "colgroup", "dd", "details", "dialog", "dir", "div", "dl", "dt", "fieldset", "figcaption",
+        "figure", "footer", "form", "frame", "frameset", "h1", "h2", "h3", "h4", "h5", "h6", "head",
+        "header", "hr", "html", "iframe", "legend", "li", "link", "main", "menu", "menuitem", "nav",
+        "noframes", "ol", "optgroup", "option", "p", "param", "search", "section", "summary", "table",
+        "tbody", "td", "tfoot", "th", "thead", "title", "tr", "track", "ul",
+    ]
 
-    static func ends(_ input: Input) -> Bool {
+    static func ends(_ input: borrowing Input) -> Bool {
         input.first == nil || input.first == .ascii.greaterThanSign || input.first.map(Grammar.Scan.isWhitespace) == true
+    }
+
+    static func named(_ names: [StaticString], _ bytes: Span<Byte>, _ range: Range<Int>) -> Bool {
+        for name in names where Grammar.Scan.equals(bytes, range, ignoringCase: name) {
+            return true
+        }
+        return false
     }
 
     func parse(_ input: inout Input) throws(Failure) -> Output {
         let start = input
-        guard Grammar.literal("<").attempt(&input) != nil else { throw .mismatch }
+        guard input.take(.ascii.lessThanSign) else { throw .mismatch }
         var name = input
-        if let tag = Grammar.HTML.Name().attempt(&name), Self.raw.contains(tag), Self.ends(name) {
+        if let tag = Grammar.HTML.Name().attempt(&name), Self.named(Self.raw, input.bytes, tag), Self.ends(name) {
             return 1
         }
-        for (kind, opening) in [(2, "<!--"), (3, "<?")] where Grammar.starts(start, with: opening) {
-            return kind
-        }
+        if start.starts(with: "<!--") { return 2 }
+        if start.starts(with: "<?") { return 3 }
         var declaration = start
-        if Grammar.literal("<!").attempt(&declaration) != nil, Grammar.Scan.isLetter(declaration.first) { return 4 }
-        if Grammar.starts(start, with: "<![CDATA[") { return 5 }
+        if declaration.take("<!"), Grammar.Scan.isLetter(declaration.first) { return 4 }
+        if start.starts(with: "<![CDATA[") { return 5 }
         var block = input
-        _ = Grammar.literal("/").attempt(&block)
-        if let tag = Grammar.HTML.Name().attempt(&block), Self.blocks.contains(tag),
-            Self.ends(block) || Grammar.starts(block, with: "/>")
+        _ = block.take(.ascii.slash)
+        if let tag = Grammar.HTML.Name().attempt(&block), Self.named(Self.blocks, input.bytes, tag),
+            Self.ends(block) || block.starts(with: "/>")
         {
             return 6
         }
@@ -59,11 +63,11 @@ extension CommonMark.Parser.Grammar.HTML.Block {
             try Grammar.HTML.Closing().parse(&tag)
         } else {
             var probe = input
-            guard let name = Grammar.HTML.Name().attempt(&probe), !Self.raw.contains(name) else { throw .mismatch }
+            guard let name = Grammar.HTML.Name().attempt(&probe), !Self.named(Self.raw, input.bytes, name) else { throw .mismatch }
             try Grammar.HTML.Open().parse(&tag)
         }
-        Grammar.spacesOrTabs(&tag)
-        guard Grammar.isLineEnd(tag) else { throw .mismatch }
+        tag.spacesOrTabs()
+        guard tag.isLineEnd else { throw .mismatch }
         return 7
     }
 }

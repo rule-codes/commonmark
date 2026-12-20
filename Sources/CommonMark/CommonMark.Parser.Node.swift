@@ -1,16 +1,18 @@
 import ASCII
 
 extension CommonMark.Parser {
-    final class Node {
+    struct Node {
         var kind: Kind
-        var children: [Node] = []
-        weak var parent: Node?
+        var parent: Int?
+        var first: Int?
+        var last: Int?
+        var previous: Int?
+        var next: Int?
         var isOpen = true
         var lastLineBlank = false
-        var lastLineChecked = false
-        var content: [Byte] = []
-        var info: [Byte] = []
         var isTight = true
+        var content = Content()
+        var info: String?
         let startLine: Int
 
         init(kind: Kind, startLine: Int) {
@@ -67,33 +69,5 @@ extension CommonMark.Parser.Node {
         case .extension(let block): return block.isContainer
         default: return false
         }
-    }
-
-    func append(_ child: CommonMark.Parser.Node) {
-        child.parent = self
-        children.append(child)
-    }
-
-    func insert(_ child: CommonMark.Parser.Node, before sibling: CommonMark.Parser.Node) {
-        child.parent = self
-        let index = children.firstIndex { $0 === sibling } ?? children.endIndex
-        children.insert(child, at: index)
-    }
-
-    func remove(_ child: CommonMark.Parser.Node) {
-        children.removeAll { $0 === child }
-        child.parent = nil
-    }
-
-    var endsWithBlankLine: Bool {
-        var current: CommonMark.Parser.Node? = self
-        while let node = current {
-            if node.lastLineBlank { return true }
-            switch node.kind {
-            case .list, .item: current = node.children.last
-            default: current = nil
-            }
-        }
-        return false
     }
 }

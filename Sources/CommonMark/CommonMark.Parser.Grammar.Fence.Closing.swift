@@ -8,19 +8,17 @@ extension CommonMark.Parser.Grammar.Fence {
 }
 
 extension CommonMark.Parser.Grammar.Fence.Closing {
-    typealias Input = ArraySlice<Byte>
+    typealias Input = CommonMark.Parser.Grammar.Input
 
     typealias Output = Int
 
     typealias Failure = CommonMark.Parser.Grammar.Error
 
-    typealias Grammar = CommonMark.Parser.Grammar
-
     func parse(_ input: inout Input) throws(Failure) -> Output {
         let character = character
-        guard let fence = Grammar.run(Cardinal(3)..., { $0 == character }).attempt(&input) else { throw .mismatch }
-        Grammar.spacesOrTabs(&input)
-        guard Grammar.isLineEnd(input) else { throw .mismatch }
+        guard let fence = input.run(minimum: 3, where: { $0 == character }) else { throw .mismatch }
+        input.spacesOrTabs()
+        guard input.isLineEnd else { throw .mismatch }
         return fence.count
     }
 }

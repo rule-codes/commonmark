@@ -1,26 +1,28 @@
 import ASCII
 
 extension CommonMark.Parser {
-    struct Inlines {
-        let bytes: [Byte]
+    struct Inlines: ~Escapable {
+        let bytes: Span<Byte>
         let parser: CommonMark.Parser
         let references: References
         var position = 0
-        let head = Piece()
-        var tail: Piece
-        var top: Run?
-        var quotes: Run?
-        var brackets: [Bracket] = []
-        var backticks: [Int: Int] = [:]
+        var pieces = Small<Piece>(repeating: Piece(kind: .head))
+        var tail = 0
+        var runs = Small<Run>(repeating: Run(character: .ascii.nul, count: 0, canOpen: false, canClose: false, piece: 0))
+        var top: Int?
+        var quotes: Int?
+        var brackets = Small<Bracket>(repeating: Bracket(piece: 0, isImage: false, position: 0, delimiter: nil, quote: nil))
+        var backticks = Small<Int>(repeating: -1)
         var scannedBackticks = false
 
-        init(_ content: [Byte], parser: CommonMark.Parser, references: References) {
+        @_lifetime(copy content)
+        init(_ content: Span<Byte>, parser: CommonMark.Parser, references: References) {
             var end = content.count
             while end > 0, Scan.isWhitespace(content[end - 1]) { end -= 1 }
-            self.bytes = Array(content[..<end])
+            self.bytes = content.extracting(0..<end)
             self.parser = parser
             self.references = references
-            self.tail = head
+            pieces.append(Piece(kind: .head))
         }
     }
 }
@@ -30,73 +32,67 @@ extension CommonMark.Parser.Inlines {
     typealias Link = CommonMark.Parser.Link
     typealias Piece = CommonMark.Parser.Piece
     typealias Run = CommonMark.Parser.Run
+    typealias Bracket = CommonMark.Parser.Bracket
+    typealias Grammar = CommonMark.Parser.Grammar
+    typealias Text = CommonMark.Parser.Text
+    typealias Escape = CommonMark.Parser.Escape
 
     var isSmart: Bool { parser.punctuation == .smart }
 
-    mutating func parse() -> [CommonMark.Inline] {
+    mutating func parse() {
         while position < bytes.count {
             parseOne()
         }
         processQuotes(bottom: nil)
         processEmphasis(bottom: nil)
-        return collect(after: head, before: nil)
+    }
+
+    mutating func insert(_ kind: Piece.Kind, after piece: Int) -> Int {
+        let index = pieces.count
+        let next = pieces[piece].next
+        pieces.append(Piece(kind: kind, previous: piece, next: next))
+        if let next {
+            pieces[next].previous = index
+        }
+        pieces[piece].next = index
+        return index
     }
 
     @discardableResult
-    mutating func append(_ text: [Byte]) -> Piece {
-        let piece = Piece(text: text)
-        piece.insert(after: tail)
-        tail = piece
-        return piece
+    mutating func append(_ kind: Piece.Kind) -> Int {
+        let index = insert(kind, after: tail)
+        tail = index
+        return index
     }
 
-    mutating func append(_ node: CommonMark.Inline) {
-        let piece = Piece(node: node)
-        piece.insert(after: tail)
-        tail = piece
+    mutating func append(text start: Int, _ end: Int) {
+        append(.text(start: start, end: end))
     }
 
-    func collect(after start: Piece, before end: Piece?) -> [CommonMark.Inline] {
-        var result: [CommonMark.Inline] = []
-        var pending: [Byte] = []
-        var current = start.next
-        while let piece = current, piece !== end {
-            if let node = piece.node {
-                if !pending.isEmpty {
-                    result.append(.text(String(decoding: pending, as: UTF8.self)))
-                    pending.removeAll()
-                }
-                result.append(node)
-            } else {
-                pending.append(contentsOf: piece.text)
-            }
-            current = piece.next
+    mutating func unlink(_ piece: Int) {
+        let previous = pieces[piece].previous
+        let next = pieces[piece].next
+        if let previous {
+            pieces[previous].next = next
         }
-        if !pending.isEmpty {
-            result.append(.text(String(decoding: pending, as: UTF8.self)))
+        if let next {
+            pieces[next].previous = previous
         }
-        return result
+        pieces[piece].next = nil
+        pieces[piece].previous = nil
     }
 
-    mutating func replace(after start: Piece, before end: Piece?, with node: CommonMark.Inline) -> Piece {
-        var current = start.next
-        while let piece = current, piece !== end {
-            current = piece.next
-            piece.unlink()
-        }
-        let piece = Piece(node: node)
-        piece.insert(after: start)
-        if end == nil {
-            tail = piece
-        }
-        return piece
-    }
-
-    mutating func remove(_ piece: Piece) {
-        if tail === piece, let previous = piece.previous {
+    mutating func remove(piece: Int) {
+        if tail == piece, let previous = pieces[piece].previous {
             tail = previous
         }
-        piece.unlink()
+        unlink(piece)
+    }
+
+    mutating func shrink(piece: Int, by used: Int) {
+        if case .text(let start, let end) = pieces[piece].kind {
+            pieces[piece].kind = .text(start: start, end: max(start, end - used))
+        }
     }
 }
 
@@ -116,7 +112,8 @@ extension CommonMark.Parser.Inlines {
     }
 
     func rule(for byte: Byte) -> (any CommonMark.Parser.Delimiter)? {
-        parser.delimiters.first { $0.character == byte }
+        guard !parser.delimiters.isEmpty else { return nil }
+        return parser.delimiters.first { $0.character == byte }
     }
 
     mutating func parseOne() {
@@ -132,12 +129,12 @@ extension CommonMark.Parser.Inlines {
             backslash()
 
         case .ascii.ampersand:
-            position += 1
-            if let entity = CommonMark.Parser.Escape.reference(bytes, at: position - 1) {
+            if let entity = Escape.reference(bytes, at: position) {
                 position = entity.end
-                append(entity.output)
+                append(.string(entity.output))
             } else {
-                append([byte])
+                position += 1
+                append(text: position - 1, position)
             }
 
         case .ascii.lessThanSign:
@@ -151,17 +148,17 @@ extension CommonMark.Parser.Inlines {
 
         case .ascii.leftSquareBracket:
             position += 1
-            let piece = append([byte])
+            let piece = append(.text(start: position - 1, end: position))
             push(Bracket(piece: piece, isImage: false, position: position, delimiter: top, quote: quotes))
 
         case .ascii.exclamationMark:
             position += 1
             if Scan.byte(bytes, position) == .ascii.leftSquareBracket {
                 position += 1
-                let piece = append([Byte](utf8: "!["))
+                let piece = append(.text(start: position - 2, end: position))
                 push(Bracket(piece: piece, isImage: true, position: position, delimiter: top, quote: quotes))
             } else {
-                append([byte])
+                append(text: position - 1, position)
             }
 
         case .ascii.rightSquareBracket:
@@ -182,11 +179,9 @@ extension CommonMark.Parser.Inlines {
         }
     }
 
-    typealias Bracket = CommonMark.Parser.Bracket
-
     mutating func push(_ bracket: Bracket) {
-        if let last = brackets.indices.last {
-            brackets[last].hasBracketAfter = true
+        if !brackets.isEmpty {
+            brackets[brackets.endIndex - 1].hasBracketAfter = true
         }
         brackets.append(bracket)
     }
@@ -201,7 +196,7 @@ extension CommonMark.Parser.Inlines {
         if Scan.byte(bytes, position) == .ascii.lf {
             while end > start, Scan.isWhitespace(bytes[end - 1]) { end -= 1 }
         }
-        append(Array(bytes[start..<end]))
+        append(text: start, end)
     }
 
     mutating func newline() {
@@ -209,9 +204,9 @@ extension CommonMark.Parser.Inlines {
         position += 1
         while Scan.isSpaceOrTab(Scan.byte(bytes, position)) { position += 1 }
         if breakPosition >= 2, bytes[breakPosition - 1] == .ascii.space, bytes[breakPosition - 2] == .ascii.space {
-            append(.lineBreak)
+            append(.leaf(.lineBreak))
         } else {
-            append(.softBreak)
+            append(.leaf(.softBreak))
         }
     }
 
@@ -220,13 +215,13 @@ extension CommonMark.Parser.Inlines {
         let next = Scan.byte(bytes, position)
         if let next, Scan.isPunctuation(next) {
             position += 1
-            append([next])
+            append(text: position - 1, position)
         } else if next == .ascii.lf {
             position += 1
             while Scan.isSpaceOrTab(Scan.byte(bytes, position)) { position += 1 }
-            append(.lineBreak)
+            append(.leaf(.lineBreak))
         } else {
-            append([.ascii.backslash])
+            append(text: position - 1, position)
         }
     }
 
@@ -234,23 +229,43 @@ extension CommonMark.Parser.Inlines {
         let start = position
         while Scan.byte(bytes, position) == .ascii.backtick { position += 1 }
         let length = position - start
-        if let end = closingBackticks(length) {
-            var code = Array(bytes[position..<(end - length)])
-            for index in code.indices where code[index] == .ascii.lf {
-                code[index] = .ascii.space
-            }
-            if code.count >= 2, code.first == .ascii.space, code.last == .ascii.space, code.contains(where: { $0 != .ascii.space }) {
-                code = Array(code.dropFirst().dropLast())
-            }
-            position = end
-            append(.code(String(decoding: code, as: UTF8.self)))
-        } else {
-            append(Array(bytes[start..<position]))
+        guard let end = closingBackticks(length) else {
+            append(text: start, position)
+            return
         }
+        var lower = position
+        var upper = end - length
+        var breaks = false
+        var blank = true
+        for index in lower..<upper {
+            if bytes[index] == .ascii.lf { breaks = true }
+            if bytes[index] != .ascii.lf, bytes[index] != .ascii.space { blank = false }
+        }
+        if upper - lower >= 2, Self.isSpace(bytes[lower]), Self.isSpace(bytes[upper - 1]), !blank {
+            lower += 1
+            upper -= 1
+        }
+        let code: String
+        if breaks {
+            var copy: [Byte] = []
+            copy.reserveCapacity(upper - lower)
+            for index in lower..<upper {
+                copy.append(bytes[index] == .ascii.lf ? .ascii.space : bytes[index])
+            }
+            code = Text.string(copy.span)
+        } else {
+            code = Text.string(bytes.extracting(lower..<upper))
+        }
+        position = end
+        append(.leaf(.span(code)))
+    }
+
+    static func isSpace(_ byte: Byte) -> Bool {
+        byte == .ascii.space || byte == .ascii.lf
     }
 
     mutating func closingBackticks(_ length: Int) -> Int? {
-        if scannedBackticks, (backticks[length] ?? -1) <= position {
+        if scannedBackticks, (length < backticks.count ? backticks[length] : -1) <= position {
             return nil
         }
         var index = position
@@ -260,6 +275,9 @@ extension CommonMark.Parser.Inlines {
             let start = index
             while index < bytes.count, bytes[index] == .ascii.backtick { index += 1 }
             let count = index - start
+            while backticks.count <= count {
+                backticks.append(-1)
+            }
             backticks[count] = start
             if count == length {
                 return index
@@ -272,31 +290,38 @@ extension CommonMark.Parser.Inlines {
 
 extension CommonMark.Parser.Inlines {
     mutating func angle() {
-        if let link = autolink() {
-            append(link)
+        if autolink() {
             return
         }
-        if let end = CommonMark.Parser.Grammar.HTML.Inline().match(bytes, at: position)?.end {
-            append(.html(String(decoding: bytes[position..<end], as: UTF8.self)))
+        if let end = Grammar.HTML.Inline().match(bytes, at: position)?.end {
+            append(.leaf(.raw(Text.string(bytes.extracting(position..<end)))))
             position = end
             return
         }
         position += 1
-        append([.ascii.lessThanSign])
+        append(text: position - 1, position)
     }
 
-    mutating func autolink() -> CommonMark.Inline? {
-        if let uri = CommonMark.Parser.Grammar.Autolink().match(bytes, at: position) {
-            let destination = String(decoding: uri.output, as: UTF8.self)
+    mutating func autolink() -> Bool {
+        if let uri = Grammar.Autolink().match(bytes, at: position) {
+            let destination = Text.string(bytes.extracting(uri.output))
             position = uri.end
-            return .link(.init(destination: destination, title: nil, content: [.text(destination)]))
+            link(destination, text: destination)
+            return true
         }
-        if let email = CommonMark.Parser.Grammar.Autolink.Email().match(bytes, at: position) {
-            let address = String(decoding: email.output, as: UTF8.self)
+        if let email = Grammar.Autolink.Email().match(bytes, at: position) {
+            let address = Text.string(bytes.extracting(email.output))
             position = email.end
-            return .link(.init(destination: "mailto:" + address, title: nil, content: [.text(address)]))
+            link("mailto:" + address, text: address)
+            return true
         }
-        return nil
+        return false
+    }
+
+    mutating func link(_ destination: String, text: String) {
+        append(.open(.link(destination: destination, title: nil, end: 0)))
+        append(.string(text))
+        append(.close)
     }
 }
 
@@ -306,7 +331,7 @@ extension CommonMark.Parser.Inlines {
         while Scan.byte(bytes, position) == .ascii.hyphen { position += 1 }
         let count = position - start
         if count == 1 {
-            append([.ascii.hyphen])
+            append(text: start, position)
             return
         }
         var en = 0
@@ -322,24 +347,24 @@ extension CommonMark.Parser.Inlines {
             en = 2
             em = (count - 4) / 3
         }
-        var text: [Byte] = []
-        for _ in 0..<em { text.append(contentsOf: [Byte](utf8: "\u{2014}")) }
-        for _ in 0..<en { text.append(contentsOf: [Byte](utf8: "\u{2013}")) }
-        append(text)
+        var text = ""
+        for _ in 0..<em { text.append("\u{2014}") }
+        for _ in 0..<en { text.append("\u{2013}") }
+        append(.string(text))
     }
 
     mutating func period() {
         position += 1
         guard Scan.byte(bytes, position) == .ascii.period else {
-            append([.ascii.period])
+            append(text: position - 1, position)
             return
         }
         position += 1
         if Scan.byte(bytes, position) == .ascii.period {
             position += 1
-            append([Byte](utf8: "\u{2026}"))
+            append(.string("\u{2026}"))
         } else {
-            append([Byte](utf8: ".."))
+            append(text: position - 2, position)
         }
     }
 }
@@ -376,174 +401,215 @@ extension CommonMark.Parser.Inlines {
             canOpen = left
             canClose = right
         }
-        let text: [Byte] =
+        let kind: Piece.Kind =
             if character == .ascii.apostrophe {
-                [Byte](utf8: "\u{2019}")
+                .string("\u{2019}")
             } else if character == .ascii.quotationMark {
-                [Byte](utf8: canClose ? "\u{201D}" : "\u{201C}")
+                .string(canClose ? "\u{201D}" : "\u{201C}")
             } else {
-                Array(bytes[start..<position])
+                .text(start: start, end: position)
             }
-        let piece = append(text)
+        let piece = append(kind)
         let rule = character == .ascii.asterisk || character == .ascii.underscore || isQuote ? nil : rule(for: character)
         if let rule, !rule.accepts(run: count) {
             return
         }
         guard canOpen || canClose else { return }
-        let run = Run(character: character, count: count, canOpen: canOpen, canClose: canClose, piece: piece)
+        var run = Run(character: character, count: count, canOpen: canOpen, canClose: canClose, piece: piece)
         run.rule = rule
+        let index = runs.count
         if isQuote {
             run.previous = quotes
-            quotes?.next = run
-            quotes = run
+            runs.append(run)
+            if let quotes {
+                runs[quotes].next = index
+            }
+            quotes = index
             return
         }
         run.previous = top
-        top?.next = run
-        top = run
+        runs.append(run)
+        if let top {
+            runs[top].next = index
+        }
+        top = index
     }
 
-    mutating func remove(_ run: Run) {
-        run.previous?.next = run.next
-        if let next = run.next {
-            next.previous = run.previous
+    mutating func remove(run index: Int) {
+        let previous = runs[index].previous
+        let next = runs[index].next
+        if let previous {
+            runs[previous].next = next
+        }
+        if let next {
+            runs[next].previous = previous
         } else {
-            top = run.previous
+            top = previous
         }
     }
 
-    mutating func processEmphasis(bottom: Run?) {
-        var openersBottom: [Bottom: Run] = [:]
+    mutating func remove(quote index: Int) {
+        let previous = runs[index].previous
+        let next = runs[index].next
+        if let previous {
+            runs[previous].next = next
+        }
+        if let next {
+            runs[next].previous = previous
+        } else {
+            quotes = previous
+        }
+    }
+
+    mutating func processEmphasis(bottom: Int?) {
+        var floors = CommonMark.Parser.Small<Floor>(
+            repeating: Floor(bottom: Bottom(character: .ascii.nul, canOpen: false, remainder: 0), run: nil)
+        )
         var closer = top
-        while let current = closer, current.previous !== bottom {
-            closer = current.previous
+        while let current = closer, runs[current].previous != bottom {
+            closer = runs[current].previous
         }
         while let current = closer {
-            guard current.canClose else {
-                closer = current.next
+            let run = runs[current]
+            guard run.canClose else {
+                closer = run.next
                 continue
             }
-            let isEmphasis = current.character == .ascii.asterisk || current.character == .ascii.underscore
+            let isEmphasis = run.character == .ascii.asterisk || run.character == .ascii.underscore
             let key =
                 isEmphasis
-                ? Bottom(character: current.character, canOpen: current.canOpen, remainder: current.original % 3)
-                : Bottom(character: current.character, canOpen: false, remainder: 0)
-            var opener = current.previous
+                ? Bottom(character: run.character, canOpen: run.canOpen, remainder: run.original % 3)
+                : Bottom(character: run.character, canOpen: false, remainder: 0)
+            var slot: Int?
+            for index in 0..<floors.count where floors[index].bottom == key {
+                slot = index
+                break
+            }
+            let floor = slot.flatMap { floors[$0].run }
+            var opener = run.previous
             var found = false
             var used = 0
-            while let candidate = opener, candidate !== bottom, candidate !== openersBottom[key] {
-                if candidate.character == current.character, candidate.canOpen {
+            while let candidate = opener, candidate != bottom, candidate != floor {
+                let open = runs[candidate]
+                if open.character == run.character, open.canOpen {
                     if isEmphasis {
                         let odd =
-                            (current.canOpen || candidate.canClose) && current.original % 3 != 0
-                            && (candidate.original + current.original) % 3 == 0
+                            (run.canOpen || open.canClose) && run.original % 3 != 0
+                            && (open.original + run.original) % 3 == 0
                         if !odd {
                             found = true
-                            used = current.count >= 2 && candidate.count >= 2 ? 2 : 1
+                            used = run.count >= 2 && open.count >= 2 ? 2 : 1
                             break
                         }
-                    } else if let rule = current.rule, let pairs = rule.pairs(opener: candidate.count, closer: current.count) {
+                    } else if let rule = run.rule, let pairs = rule.pairs(opener: open.count, closer: run.count) {
                         found = true
                         used = pairs
                         break
                     }
                 }
-                opener = candidate.previous
+                opener = open.previous
             }
-            closer = if found, let opener { match(opener: opener, closer: current, used: used) } else { current.next }
+            closer = if found, let opener { match(opener: opener, closer: current, used: used) } else { run.next }
             if !found {
-                if let previous = current.previous {
-                    openersBottom[key] = previous
+                if let slot {
+                    floors[slot].run = run.previous
                 } else {
-                    openersBottom.removeValue(forKey: key)
+                    floors.append(Floor(bottom: key, run: run.previous))
                 }
-                if !current.canOpen {
-                    remove(current)
+                if !run.canOpen {
+                    remove(run: current)
                 }
             }
         }
-        while let current = top, current !== bottom {
-            remove(current)
+        while let current = top, current != bottom {
+            remove(run: current)
         }
     }
 
-    mutating func match(opener: Run, closer: Run, used: Int) -> Run? {
-        opener.count -= used
-        closer.count -= used
-        opener.piece.text.removeLast(used)
-        closer.piece.text.removeLast(used)
-        let content = collect(after: opener.piece, before: closer.piece)
-        let node: CommonMark.Inline
-        if let rule = closer.rule {
-            node = rule.node(content, characters: used)
+    mutating func match(opener: Int, closer: Int, used: Int) -> Int? {
+        runs[opener].count -= used
+        runs[closer].count -= used
+        let openerPiece = runs[opener].piece
+        let closerPiece = runs[closer].piece
+        shrink(piece: openerPiece, by: used)
+        shrink(piece: closerPiece, by: used)
+        if let rule = runs[closer].rule {
+            var output = CommonMark.Parser.Output()
+            emit(after: openerPiece, before: closerPiece, into: &output)
+            let nodes = output.nodes.array
+            let content = CommonMark.Document.inlines(nodes, 0..<nodes.count, base: 0)
+            var current = pieces[openerPiece].next
+            while let piece = current, piece != closerPiece {
+                current = pieces[piece].next
+                unlink(piece)
+            }
+            _ = insert(.inline(rule.node(content, characters: used)), after: openerPiece)
         } else {
-            node = used == 1 ? .emphasis(content) : .strong(content)
+            _ = insert(.open(used == 1 ? .emphasis(end: 0) : .strong(end: 0)), after: openerPiece)
+            _ = insert(.close, after: pieces[closerPiece].previous ?? openerPiece)
         }
-        _ = replace(after: opener.piece, before: closer.piece, with: node)
-        var between = closer.previous
-        while let run = between, run !== opener {
-            between = run.previous
-            remove(run)
+        var between = runs[closer].previous
+        while let run = between, run != opener {
+            between = runs[run].previous
+            remove(run: run)
         }
-        if opener.count == 0 {
-            remove(opener.piece)
-            remove(opener)
+        if runs[opener].count == 0 {
+            remove(piece: openerPiece)
+            remove(run: opener)
         }
-        if closer.count == 0 {
-            let next = closer.next
-            remove(closer.piece)
-            remove(closer)
+        if runs[closer].count == 0 {
+            let next = runs[closer].next
+            remove(piece: closerPiece)
+            remove(run: closer)
             return next
         }
         return closer
     }
 
-    mutating func removeQuote(_ run: Run) {
-        run.previous?.next = run.next
-        if let next = run.next {
-            next.previous = run.previous
-        } else {
-            quotes = run.previous
-        }
-    }
-
-    mutating func processQuotes(bottom: Run?) {
-        var openersBottom: [Byte: Run] = [:]
+    mutating func processQuotes(bottom: Int?) {
+        var single: Int?
+        var double: Int?
         var closer = quotes
-        while let current = closer, current.previous !== bottom {
-            closer = current.previous
+        while let current = closer, runs[current].previous != bottom {
+            closer = runs[current].previous
         }
         while let current = closer {
-            closer = current.next
-            guard current.canClose else { continue }
-            let isSingle = current.character == .ascii.apostrophe
-            var opener = current.previous
-            while let candidate = opener, candidate !== bottom, candidate !== openersBottom[current.character] {
-                if candidate.canOpen, candidate.character == current.character { break }
-                opener = candidate.previous
+            let run = runs[current]
+            closer = run.next
+            guard run.canClose else { continue }
+            let isSingle = run.character == .ascii.apostrophe
+            let floor = isSingle ? single : double
+            var opener = run.previous
+            while let candidate = opener, candidate != bottom, candidate != floor {
+                if runs[candidate].canOpen, runs[candidate].character == run.character { break }
+                opener = runs[candidate].previous
             }
-            if let candidate = opener, candidate === bottom || candidate === openersBottom[current.character] {
+            if let candidate = opener, candidate == bottom || candidate == floor {
                 opener = nil
             }
-            current.piece.text = [Byte](utf8: isSingle ? "\u{2019}" : "\u{201D}")
+            pieces[run.piece].kind = .string(isSingle ? "\u{2019}" : "\u{201D}")
             if let opener {
-                opener.piece.text = [Byte](utf8: isSingle ? "\u{2018}" : "\u{201C}")
-                var between = current.previous
-                while let run = between, run !== opener {
-                    between = run.previous
-                    removeQuote(run)
+                pieces[runs[opener].piece].kind = .string(isSingle ? "\u{2018}" : "\u{201C}")
+                var between = run.previous
+                while let inner = between, inner != opener {
+                    between = runs[inner].previous
+                    remove(quote: inner)
                 }
-                removeQuote(opener)
-                removeQuote(current)
+                remove(quote: opener)
+                remove(quote: current)
             } else {
-                openersBottom[current.character] = current.previous
-                if !current.canOpen {
-                    removeQuote(current)
+                if isSingle {
+                    single = run.previous
+                } else {
+                    double = run.previous
+                }
+                if !run.canOpen {
+                    remove(quote: current)
                 }
             }
         }
-        while let current = quotes, current !== bottom {
-            removeQuote(current)
+        while let current = quotes, current != bottom {
+            remove(quote: current)
         }
     }
 }
@@ -553,48 +619,50 @@ extension CommonMark.Parser.Inlines {
         position += 1
         let initial = position
         guard let opener = brackets.last else {
-            append([.ascii.rightSquareBracket])
+            append(text: initial - 1, initial)
             return
         }
         guard opener.isActive else {
             brackets.removeLast()
-            append([.ascii.rightSquareBracket])
+            append(text: initial - 1, initial)
             return
         }
         var destination: String?
         var title: String?
         if Scan.byte(bytes, position) == .ascii.leftParenthesis,
             case let start = Link.spaces(bytes, from: position + 1),
-            let parsed = CommonMark.Parser.Grammar.Link.Destination().match(bytes, at: start)
+            let parsed = Grammar.Link.Destination().match(bytes, at: start)
         {
             let titleStart = Link.spaces(bytes, from: parsed.end)
             var titleEnd = titleStart
-            var raw: ArraySlice<Byte>?
-            if titleStart != parsed.end, let candidate = CommonMark.Parser.Grammar.Link.Title().match(bytes, at: titleStart) {
+            var raw: Range<Int>?
+            if titleStart != parsed.end, let candidate = Grammar.Link.Title().match(bytes, at: titleStart) {
                 raw = candidate.output
                 titleEnd = candidate.end
             }
             let end = Link.spaces(bytes, from: titleEnd)
             if Scan.byte(bytes, end) == .ascii.rightParenthesis {
                 position = end + 1
-                destination = String(decoding: CommonMark.Parser.Escape.unescape(parsed.output), as: UTF8.self)
-                title = raw.map { String(decoding: CommonMark.Parser.Escape.unescape($0), as: UTF8.self) }
+                destination = Escape.unescape(bytes.extracting(parsed.output))
+                if let raw {
+                    title = Escape.unescape(bytes.extracting(raw))
+                }
             }
         }
         if destination == nil {
-            var label: ArraySlice<Byte>?
-            if let parsed = CommonMark.Parser.Grammar.Link.Label().match(bytes, at: position) {
+            var label: Range<Int>?
+            if let parsed = Grammar.Link.Label().match(bytes, at: position) {
                 position = parsed.end
-                if !Scan.trimmed(Array(parsed.output)).isEmpty {
+                if Scan.hasContent(bytes, parsed.output) {
                     label = parsed.output
                 }
             } else {
                 position = initial
             }
             if label == nil, !opener.hasBracketAfter {
-                label = bytes[opener.position..<(initial - 1)]
+                label = opener.position..<(initial - 1)
             }
-            if let label, let definition = references.definition(for: label) {
+            if let label, let definition = references.definition(for: bytes.extracting(label)) {
                 destination = definition.destination
                 title = definition.title
             }
@@ -602,24 +670,91 @@ extension CommonMark.Parser.Inlines {
         guard let destination else {
             brackets.removeLast()
             position = initial
-            append([.ascii.rightSquareBracket])
+            append(text: initial - 1, initial)
             return
         }
         processQuotes(bottom: opener.quote)
         processEmphasis(bottom: opener.delimiter)
-        let content = collect(after: opener.piece, before: nil)
-        let node: CommonMark.Inline =
+        let node: CommonMark.Node =
             opener.isImage
-            ? .image(.init(source: destination, title: title, description: content))
-            : .link(.init(destination: destination, title: title, content: content))
-        let piece = replace(after: opener.piece, before: nil, with: node)
-        remove(opener.piece)
-        tail = piece
+            ? .image(source: destination, title: title, end: 0)
+            : .link(destination: destination, title: title, end: 0)
+        let opened = insert(.open(node), after: opener.piece)
+        if tail == opener.piece {
+            tail = opened
+        }
+        remove(piece: opener.piece)
+        append(.close)
         brackets.removeLast()
         if !opener.isImage {
             for index in brackets.indices where !brackets[index].isImage {
                 brackets[index].isActive = false
             }
         }
+    }
+}
+
+extension CommonMark.Parser.Inlines {
+    func emit(into output: inout CommonMark.Parser.Output) {
+        emit(after: 0, before: nil, into: &output)
+    }
+
+    func emit(after start: Int, before end: Int?, into output: inout CommonMark.Parser.Output) {
+        var pending: String?
+        var stack = CommonMark.Parser.Small<Int>(repeating: 0)
+        var current = pieces[start].next
+        while let piece = current, piece != end {
+            switch pieces[piece].kind {
+            case .head:
+                break
+
+            case .text(let lower, let upper):
+                if lower < upper {
+                    let text = Text.string(bytes.extracting(lower..<upper))
+                    if pending == nil {
+                        pending = text
+                    } else {
+                        pending?.append(text)
+                    }
+                }
+
+            case .string(let text):
+                if pending == nil {
+                    pending = text
+                } else {
+                    pending?.append(text)
+                }
+
+            case .leaf(let node):
+                Self.flush(&pending, into: &output)
+                output.append(node)
+
+            case .open(let node):
+                Self.flush(&pending, into: &output)
+                stack.append(output.open(node))
+
+            case .close:
+                Self.flush(&pending, into: &output)
+                if !stack.isEmpty {
+                    output.close(stack.removeLast())
+                }
+
+            case .inline(let inline):
+                Self.flush(&pending, into: &output)
+                output.append(inline: inline)
+            }
+            current = pieces[piece].next
+        }
+        Self.flush(&pending, into: &output)
+        while !stack.isEmpty {
+            output.close(stack.removeLast())
+        }
+    }
+
+    static func flush(_ pending: inout String?, into output: inout CommonMark.Parser.Output) {
+        if let text = pending, !text.isEmpty {
+            output.append(.text(text))
+        }
+        pending = nil
     }
 }

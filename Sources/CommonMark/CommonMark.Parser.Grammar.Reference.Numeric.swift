@@ -1,5 +1,4 @@
 import ASCII
-import Cursor
 import Parser
 
 extension CommonMark.Parser.Grammar.Reference {
@@ -7,24 +6,24 @@ extension CommonMark.Parser.Grammar.Reference {
 }
 
 extension CommonMark.Parser.Grammar.Reference.Numeric {
-    typealias Input = ArraySlice<Byte>
+    typealias Input = CommonMark.Parser.Grammar.Input
 
-    typealias Output = [Byte]
+    typealias Output = String
 
     typealias Failure = CommonMark.Parser.Grammar.Error
 
     typealias Grammar = CommonMark.Parser.Grammar
 
     func parse(_ input: inout Input) throws(Failure) -> Output {
-        guard Grammar.literal("&#").attempt(&input) != nil else { throw .mismatch }
-        let value: UInt32? =
-            if Grammar.byte({ $0 == .ascii.x || $0 == .ascii.X }).attempt(&input) != nil {
-                ASCII.Hexadecimal.Parser<Input, UInt32>(count: .atMost(6)).attempt(&input)
+        guard input.take("&#") else { throw .mismatch }
+        let value: Int? =
+            if input.take(where: { $0 == .ascii.x || $0 == .ascii.X }) != nil {
+                Grammar.hexadecimal(&input, maximum: 6)
             } else {
-                ASCII.Decimal.Parser<Input, UInt32>(count: .atMost(7)).attempt(&input)
+                Grammar.decimal(&input, maximum: 7)
             }
-        guard let value, Grammar.literal(";").attempt(&input) != nil else { throw .mismatch }
-        let scalar: Unicode.Scalar = if value != 0, let valid = Unicode.Scalar(value) { valid } else { "\u{FFFD}" }
-        return [Byte](utf8: String(Character(scalar)))
+        guard let value, input.take(.ascii.semicolon) else { throw .mismatch }
+        let scalar: Unicode.Scalar = if value != 0, let valid = Unicode.Scalar(UInt32(value)) { valid } else { "\u{FFFD}" }
+        return String(Character(scalar))
     }
 }

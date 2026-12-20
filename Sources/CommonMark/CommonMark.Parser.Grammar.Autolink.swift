@@ -6,24 +6,24 @@ extension CommonMark.Parser.Grammar {
 }
 
 extension CommonMark.Parser.Grammar.Autolink {
-    typealias Input = ArraySlice<Byte>
+    typealias Input = CommonMark.Parser.Grammar.Input
 
-    typealias Output = ArraySlice<Byte>
+    typealias Output = Range<Int>
 
     typealias Failure = CommonMark.Parser.Grammar.Error
 
     typealias Grammar = CommonMark.Parser.Grammar
 
     func parse(_ input: inout Input) throws(Failure) -> Output {
-        guard Grammar.literal("<").attempt(&input) != nil else { throw .mismatch }
-        let whole = input
-        guard Grammar.byte({ Grammar.Scan.isLetter($0) }).attempt(&input) != nil,
-            Grammar.run(Cardinal.one...Cardinal(31), Self.scheme).attempt(&input) != nil,
-            Grammar.literal(":").attempt(&input) != nil,
-            Grammar.run(Cardinal.zero..., Self.uri).attempt(&input) != nil
+        guard input.take(.ascii.lessThanSign) else { throw .mismatch }
+        let start = input.index
+        guard input.take(where: { Grammar.Scan.isLetter($0) }) != nil,
+            input.run(minimum: 1, maximum: 31, where: Self.scheme) != nil,
+            input.take(.ascii.colon),
+            input.run(minimum: 0, where: Self.uri) != nil
         else { throw .mismatch }
-        let uri = whole[whole.startIndex..<input.startIndex]
-        guard Grammar.literal(">").attempt(&input) != nil else { throw .mismatch }
+        let uri = start..<input.index
+        guard input.take(.ascii.greaterThanSign) else { throw .mismatch }
         return uri
     }
 

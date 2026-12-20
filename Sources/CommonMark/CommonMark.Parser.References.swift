@@ -1,7 +1,7 @@
 import ASCII
 
 extension CommonMark.Parser {
-    struct References {
+    struct References: Sendable {
         var definitions: [String: Definition] = [:]
     }
 }
@@ -10,12 +10,12 @@ extension CommonMark.Parser.References {
     typealias Scan = CommonMark.Parser.Scan
     typealias Link = CommonMark.Parser.Link
 
-    func definition(for label: ArraySlice<Byte>) -> Definition? {
-        guard let key = Link.normalized(label) else { return nil }
+    func definition(for label: Span<Byte>) -> Definition? {
+        guard !definitions.isEmpty, let key = Link.normalized(label) else { return nil }
         return definitions[key]
     }
 
-    mutating func define(from content: [Byte]) -> Int {
+    mutating func define(from content: Span<Byte>) -> Int {
         var consumed = 0
         while let end = defineOne(content, at: consumed) {
             consumed = end
@@ -23,9 +23,10 @@ extension CommonMark.Parser.References {
         return consumed
     }
 
-    mutating func defineOne(_ bytes: [Byte], at start: Int) -> Int? {
-        guard let label = CommonMark.Parser.Grammar.Link.Label().match(bytes, at: start),
-            Scan.trimmed(Array(label.output)).isEmpty == false,
+    mutating func defineOne(_ bytes: Span<Byte>, at start: Int) -> Int? {
+        guard Scan.byte(bytes, start) == .ascii.leftSquareBracket,
+            let label = CommonMark.Parser.Grammar.Link.Label().match(bytes, at: start),
+            Scan.hasContent(bytes, label.output),
             Scan.byte(bytes, label.end) == .ascii.colon
         else { return nil }
         var index = Link.spacesWithOneLineEnd(bytes, from: label.end + 1)
@@ -34,7 +35,7 @@ extension CommonMark.Parser.References {
         index = destination.end
         let beforeTitle = index
         index = Link.spacesWithOneLineEnd(bytes, from: index)
-        var title: ArraySlice<Byte>?
+        var title: Range<Int>?
         if index != beforeTitle, let parsed = CommonMark.Parser.Grammar.Link.Title().match(bytes, at: index) {
             title = parsed.output
             index = parsed.end
@@ -47,16 +48,20 @@ extension CommonMark.Parser.References {
             end = lineEnd(bytes, from: beforeTitle)
         }
         guard let end else { return nil }
-        if let key = Link.normalized(label.output), definitions[key] == nil {
+        if let key = Link.normalized(bytes.extracting(label.output)), definitions[key] == nil {
+            var text: String?
+            if let title {
+                text = CommonMark.Parser.Escape.unescape(bytes.extracting(title))
+            }
             definitions[key] = Definition(
-                destination: String(decoding: CommonMark.Parser.Escape.unescape(destination.output), as: UTF8.self),
-                title: title.map { String(decoding: CommonMark.Parser.Escape.unescape($0), as: UTF8.self) }
+                destination: CommonMark.Parser.Escape.unescape(bytes.extracting(destination.output)),
+                title: text
             )
         }
         return end
     }
 
-    func lineEnd(_ bytes: [Byte], from start: Int) -> Int? {
+    func lineEnd(_ bytes: Span<Byte>, from start: Int) -> Int? {
         var index = start
         while Scan.isSpaceOrTab(Scan.byte(bytes, index)) { index += 1 }
         if index >= bytes.count { return index }

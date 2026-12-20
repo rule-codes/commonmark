@@ -1,15 +1,122 @@
 extension CommonMark {
     public struct Document: Sendable {
-        public var blocks: [CommonMark.Block]
+        public let nodes: [CommonMark.Node]
 
-        public init(blocks: [CommonMark.Block]) {
-            self.blocks = blocks
+        public init(_ nodes: [CommonMark.Node]) {
+            self.nodes = nodes
         }
     }
 }
 
 extension CommonMark.Document {
-    public init(parsing text: String) {
-        self = CommonMark.Parser().parse(text)
+    public var blocks: [CommonMark.Block] {
+        Self.blocks(nodes, 0..<nodes.count, base: 0)
+    }
+}
+
+extension CommonMark.Document {
+    static func children(_ nodes: [CommonMark.Node], _ range: Range<Int>, base: Int) -> Int {
+        var total = 0
+        var index = range.lowerBound
+        while index < range.upperBound {
+            index = nodes[index - base].end(at: index, within: range.upperBound)
+            total += 1
+        }
+        return total
+    }
+
+    static func blocks(_ nodes: [CommonMark.Node], _ range: Range<Int>, base: Int) -> [CommonMark.Block] {
+        var result: [CommonMark.Block] = []
+        result.reserveCapacity(children(nodes, range, base: base))
+        var index = range.lowerBound
+        while index < range.upperBound {
+            let end = nodes[index - base].end(at: index, within: range.upperBound)
+            if let block = block(nodes, index, end, base: base) {
+                result.append(block)
+            }
+            index = end
+        }
+        return result
+    }
+
+    static func block(_ nodes: [CommonMark.Node], _ index: Int, _ end: Int, base: Int) -> CommonMark.Block? {
+        let inner = (index + 1)..<end
+        switch nodes[index - base] {
+        case .thematicBreak:
+            return .thematicBreak
+
+        case .paragraph:
+            return .paragraph(inlines(nodes, inner, base: base))
+
+        case .heading(let level, _):
+            return .heading(.init(level: level, content: inlines(nodes, inner, base: base)))
+
+        case .code(let info, let text):
+            return .code(.init(info: info, text: text))
+
+        case .html(let html):
+            return .html(html)
+
+        case .quote:
+            return .quote(blocks(nodes, inner, base: base))
+
+        case .list(let kind, let isTight, _):
+            var items: [CommonMark.Block.List.Item] = []
+            items.reserveCapacity(children(nodes, inner, base: base))
+            var child = inner.lowerBound
+            while child < inner.upperBound {
+                let next = nodes[child - base].end(at: child, within: inner.upperBound)
+                if case .item = nodes[child - base] {
+                    items.append(.init(blocks: blocks(nodes, (child + 1)..<next, base: base)))
+                } else {
+                    items.append(.init(blocks: blocks(nodes, child..<next, base: base)))
+                }
+                child = next
+            }
+            return .list(.init(kind: kind, isTight: isTight, items: items))
+
+        case .block(let node):
+            return .extension(node)
+
+        default:
+            return nil
+        }
+    }
+
+    static func inlines(_ nodes: [CommonMark.Node], _ range: Range<Int>, base: Int) -> [CommonMark.Inline] {
+        var result: [CommonMark.Inline] = []
+        result.reserveCapacity(children(nodes, range, base: base))
+        var index = range.lowerBound
+        while index < range.upperBound {
+            let end = nodes[index - base].end(at: index, within: range.upperBound)
+            if let inline = inline(nodes, index, end, base: base) {
+                result.append(inline)
+            }
+            index = end
+        }
+        return result
+    }
+
+    static func inline(_ nodes: [CommonMark.Node], _ index: Int, _ end: Int, base: Int) -> CommonMark.Inline? {
+        let inner = (index + 1)..<end
+        switch nodes[index - base] {
+        case .text(let text): return .text(text)
+        case .span(let code): return .code(code)
+        case .raw(let html): return .html(html)
+        case .softBreak: return .softBreak
+        case .lineBreak: return .lineBreak
+        case .inline(let node): return .extension(node)
+        case .emphasis: return .emphasis(inlines(nodes, inner, base: base))
+        case .strong: return .strong(inlines(nodes, inner, base: base))
+
+        case .link(let destination, let title, _):
+            return .link(.init(destination: destination, title: title, content: inlines(nodes, inner, base: base)))
+
+        case .image(let source, let title, _):
+            return .image(.init(source: source, title: title, description: inlines(nodes, inner, base: base)))
+
+        default:
+            return nil
+        }
     }
 }

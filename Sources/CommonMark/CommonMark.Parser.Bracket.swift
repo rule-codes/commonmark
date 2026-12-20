@@ -1,12 +1,10 @@
-import ASCII
-
 extension CommonMark.Parser {
     struct Bracket {
-        let piece: Piece
+        let piece: Int
         let isImage: Bool
         let position: Int
-        let delimiter: Run?
-        let quote: Run?
+        let delimiter: Int?
+        let quote: Int?
         var isActive = true
         var hasBracketAfter = false
     }

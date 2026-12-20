@@ -6,7 +6,7 @@ extension CommonMark.Parser.Grammar {
 }
 
 extension CommonMark.Parser.Grammar.Break {
-    typealias Input = ArraySlice<Byte>
+    typealias Input = CommonMark.Parser.Grammar.Input
 
     typealias Output = Void
 
@@ -17,9 +17,13 @@ extension CommonMark.Parser.Grammar.Break {
     func parse(_ input: inout Input) throws(Failure) {
         guard let character = input.first,
             character == .ascii.asterisk || character == .ascii.hyphen || character == .ascii.underscore,
-            let line = Grammar.run(Cardinal.zero..., { $0 == character || Grammar.Scan.isSpaceOrTab($0) }).attempt(&input),
-            input.first == nil || input.first == .ascii.lf,
-            line.count(where: { $0 == character }) >= 3
+            let line = input.run(minimum: 0, where: { $0 == character || Grammar.Scan.isSpaceOrTab($0) }),
+            input.first == nil || input.first == .ascii.lf
         else { throw .mismatch }
+        var marks = 0
+        for index in line where input.bytes[index] == character {
+            marks += 1
+        }
+        guard marks >= 3 else { throw .mismatch }
     }
 }

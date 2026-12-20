@@ -1,32 +1,26 @@
 import ASCII
-import Parser
 
 extension CommonMark.Parser {
     enum HTML {}
 }
 
 extension CommonMark.Parser.HTML {
-    typealias Grammar = CommonMark.Parser.Grammar
+    typealias Scan = CommonMark.Parser.Scan
 
-    static let closings = ["</script>", "</pre>", "</style>", "</textarea>"]
-
-    static func blockEnds(_ type: Int, _ bytes: [Byte], from start: Int) -> Bool {
-        let line = bytes[min(start, bytes.count)...]
+    static func blockEnds(_ type: Int, _ bytes: Span<Byte>, from start: Int) -> Bool {
+        let line = min(start, bytes.count)..<bytes.count
         switch type {
         case 1:
-            let lowered = ArraySlice(line.map(Grammar.Scan.lowercased))
-            return closings.contains { contains($0, in: lowered) }
+            return Scan.contains(bytes, line, "</script>", ignoringCase: true)
+                || Scan.contains(bytes, line, "</pre>", ignoringCase: true)
+                || Scan.contains(bytes, line, "</style>", ignoringCase: true)
+                || Scan.contains(bytes, line, "</textarea>", ignoringCase: true)
 
-        case 2: return contains("-->", in: line)
-        case 3: return contains("?>", in: line)
-        case 4: return contains(">", in: line)
-        case 5: return contains("]]>", in: line)
+        case 2: return Scan.contains(bytes, line, "-->", ignoringCase: false)
+        case 3: return Scan.contains(bytes, line, "?>", ignoringCase: false)
+        case 4: return Scan.contains(bytes, line, ">", ignoringCase: false)
+        case 5: return Scan.contains(bytes, line, "]]>", ignoringCase: false)
         default: return false
         }
-    }
-
-    static func contains(_ terminator: String, in line: Grammar.Input) -> Bool {
-        var input = line
-        return Grammar.through(terminator).attempt(&input) != nil
     }
 }

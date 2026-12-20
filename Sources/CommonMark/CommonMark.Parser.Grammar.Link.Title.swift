@@ -6,9 +6,9 @@ extension CommonMark.Parser.Grammar.Link {
 }
 
 extension CommonMark.Parser.Grammar.Link.Title {
-    typealias Input = ArraySlice<Byte>
+    typealias Input = CommonMark.Parser.Grammar.Input
 
-    typealias Output = ArraySlice<Byte>
+    typealias Output = Range<Int>
 
     typealias Failure = CommonMark.Parser.Grammar.Error
 
@@ -16,24 +16,23 @@ extension CommonMark.Parser.Grammar.Link.Title {
 
     func parse(_ input: inout Input) throws(Failure) -> Output {
         guard
-            let open = Grammar.byte({
+            let open = input.take(where: {
                 $0 == .ascii.quotationMark || $0 == .ascii.apostrophe || $0 == .ascii.leftParenthesis
-            }).attempt(&input)
+            })
         else { throw .mismatch }
         let close = open == .ascii.leftParenthesis ? Byte.ascii.rightParenthesis : open
-        let whole = input
-        let start = input.startIndex
+        let start = input.index
         while let byte = input.first {
-            if byte == .ascii.backslash, Grammar.Scan.isPunctuation(input.dropFirst().first) {
-                input = input.dropFirst(2)
+            if byte == .ascii.backslash, Grammar.Scan.isPunctuation(input.second) {
+                input.advance(by: 2)
             } else if byte == close {
-                let raw = whole[start..<input.startIndex]
-                input = input.dropFirst()
+                let raw = start..<input.index
+                input.advance()
                 return raw
             } else if open == .ascii.leftParenthesis, byte == .ascii.leftParenthesis {
                 throw .mismatch
             } else {
-                input = input.dropFirst()
+                input.advance()
             }
         }
         throw .mismatch

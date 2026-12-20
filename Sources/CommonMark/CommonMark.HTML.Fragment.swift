@@ -4,7 +4,7 @@ extension CommonMark.HTML {
         public let startIndex: Int
         public let endIndex: Int
 
-        public init(_ nodes: [Node]) {
+        public init(_ nodes: [CommonMark.HTML.Node]) {
             self.init(nodes, range: 0..<nodes.count)
         }
 

@@ -6,7 +6,7 @@ extension CommonMark.Parser.Grammar {
 }
 
 extension CommonMark.Parser.Grammar.Heading {
-    typealias Input = ArraySlice<Byte>
+    typealias Input = CommonMark.Parser.Grammar.Input
 
     typealias Output = (level: Int, length: Int)
 
@@ -15,8 +15,8 @@ extension CommonMark.Parser.Grammar.Heading {
     typealias Grammar = CommonMark.Parser.Grammar
 
     func parse(_ input: inout Input) throws(Failure) -> Output {
-        let start = input.startIndex
-        guard let hashes = Grammar.run(Cardinal.one...Cardinal(6), { $0 == .ascii.numberSign }).attempt(&input) else {
+        let start = input.index
+        guard let hashes = input.run(minimum: 1, maximum: 6, where: { $0 == .ascii.numberSign }) else {
             throw .mismatch
         }
         let level = hashes.count
@@ -25,8 +25,8 @@ extension CommonMark.Parser.Grammar.Heading {
             return (level, level + 1)
 
         case .ascii.space, .ascii.tab:
-            Grammar.spacesOrTabs(&input)
-            return (level, input.startIndex - start)
+            input.spacesOrTabs()
+            return (level, input.index - start)
 
         default:
             throw .mismatch

@@ -6,60 +6,56 @@ extension CommonMark.Parser {
 }
 
 extension CommonMark.Parser.Grammar {
-    typealias Input = ArraySlice<Byte>
-
     typealias Scan = CommonMark.Parser.Scan
 
-    static func literal(_ text: String) -> Swift.Slice<[Byte]>.Parser<Input> {
-        [Byte](utf8: text).parser(for: Input.self)
-    }
-
-    static func starts(_ input: Input, with text: String) -> Bool {
+    static func decimal(_ input: inout Input, maximum digits: Int) -> Int? {
         var probe = input
-        return literal(text).attempt(&probe) != nil
+        guard let range = probe.run(minimum: 1, maximum: digits, where: { Scan.isDigit($0) }) else { return nil }
+        var value = 0
+        for index in range {
+            value = value * 10 + Int(input.bytes[index].bitPattern &- 0x30)
+        }
+        input = probe
+        return value
     }
 
-    static func run<Bounds: Cardinal.Range>(
-        _ bounds: Bounds,
-        _ predicate: @escaping (Byte) -> Bool
-    ) -> Parser.Witness<Input, Input, Repetition<Bounds, Void>.Error> {
-        Repetition(bounds, operation: Predicate<Byte> { predicate($0) }).parser(for: Input.self)
-    }
-
-    static func byte(_ predicate: @escaping (Byte) -> Bool) -> Predicate<Byte>.Parser<Input> {
-        .init(Predicate { predicate($0) })
-    }
-
-    static func through(_ terminator: String) -> Search<[Byte]>.Selection.Parser<Input> {
-        Search([Byte](utf8: terminator)).selecting(.end).parser(for: Input.self)
-    }
-
-    static func spacesOrTabs(_ input: inout Input) {
-        input = input.drop { Scan.isSpaceOrTab($0) }
-    }
-
-    static func isLineEnd(_ input: Input) -> Bool {
-        Scan.isLineEnd(input.first)
+    static func hexadecimal(_ input: inout Input, maximum digits: Int) -> Int? {
+        var probe = input
+        guard let range = probe.run(minimum: 1, maximum: digits, where: { Scan.isHexadecimal($0) }) else { return nil }
+        var value = 0
+        for index in range {
+            let byte = input.bytes[index].bitPattern
+            let digit: UInt8 =
+                switch byte {
+                case 0x30...0x39: byte &- 0x30
+                case 0x41...0x46: byte &- 0x37
+                default: byte &- 0x57
+                }
+            value = value * 16 + Int(digit)
+        }
+        input = probe
+        return value
     }
 }
 
-extension Parsing where Input == ArraySlice<Byte>, Output: Copyable & Escapable {
-    func match(_ bytes: [Byte], at start: Int) -> (output: Output, end: Int)? {
+extension Parsing where Input == CommonMark.Parser.Grammar.Input, Output: Copyable & Escapable {
+    func match(_ bytes: Span<Byte>, at start: Int) -> (output: Output, end: Int)? {
         guard start <= bytes.count else { return nil }
-        var input = bytes[start...]
+        var input = CommonMark.Parser.Grammar.Input(bytes, at: start)
         do {
             let output = try parse(&input)
-            return (output, input.startIndex)
+            return (output, input.index)
         } catch {
             return nil
         }
     }
-}
 
-extension Parsing where Input == ArraySlice<Byte>, Output: Copyable & Escapable {
     func attempt(_ input: inout Input) -> Output? {
+        var probe = input
         do {
-            return try parse(&input)
+            let output = try parse(&probe)
+            input = probe
+            return output
         } catch {
             return nil
         }

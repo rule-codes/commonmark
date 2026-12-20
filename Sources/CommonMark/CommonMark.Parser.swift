@@ -15,51 +15,27 @@ extension CommonMark {
 }
 
 extension CommonMark.Parser {
-    public func parse(_ text: String) -> CommonMark.Document {
-        var blocks = Blocks(parser: self)
-        let bytes = Self.lines(of: text)
-        for line in bytes {
-            blocks.process(line)
-        }
-        let document = blocks.finish()
-        let converter = Converter(parser: self, references: blocks.references)
-        return CommonMark.Document(blocks: converter.blocks(of: document))
-    }
-
-    static func lines(of text: String) -> [[Byte]] {
-        var lines: [[Byte]] = []
-        var current: [Byte] = []
-        var previousWasReturn = false
-        for byte in [Byte](utf8: text) {
-            switch byte {
-            case .ascii.lf:
-                if previousWasReturn {
-                    previousWasReturn = false
-                    continue
+    public func parse(_ text: String) -> [CommonMark.Node] {
+        text.utf8.span.bytes { source in
+            var blocks = Blocks(parser: self)
+            var start = 0
+            while start < source.count {
+                var end = start
+                while end < source.count, source[end] != .ascii.lf, source[end] != .ascii.cr {
+                    end += 1
                 }
-                current.append(.ascii.lf)
-                lines.append(current)
-                current = []
-
-            case .ascii.cr:
-                current.append(.ascii.lf)
-                lines.append(current)
-                current = []
-                previousWasReturn = true
-                continue
-
-            case .ascii.nul:
-                current.append(contentsOf: [Byte](utf8: "\u{FFFD}"))
-
-            default:
-                current.append(byte)
+                var next = end
+                if next < source.count {
+                    let crlf = source[next] == .ascii.cr && next + 1 < source.count && source[next + 1] == .ascii.lf
+                    next += crlf ? 2 : 1
+                }
+                blocks.process(source, start, end, next)
+                start = next
             }
-            previousWasReturn = false
+            blocks.finish(source)
+            var output = Output()
+            blocks.emit(source, into: &output)
+            return output.nodes.array
         }
-        if !current.isEmpty {
-            current.append(.ascii.lf)
-            lines.append(current)
-        }
-        return lines
     }
 }

@@ -14,7 +14,7 @@ extension CommonMark.Parser.Grammar.HTML {
             } else if !CommonMark.Parser.Scan.isSpaceOrTab(byte) {
                 break
             }
-            input = input.dropFirst()
+            input.advance()
         }
     }
 }

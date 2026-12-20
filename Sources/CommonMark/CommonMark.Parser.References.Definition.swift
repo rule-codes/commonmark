@@ -1,7 +1,7 @@
 import ASCII
 
 extension CommonMark.Parser.References {
-    struct Definition {
+    struct Definition: Sendable {
         let destination: String
         let title: String?
     }
