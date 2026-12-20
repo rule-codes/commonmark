@@ -1,5 +1,5 @@
 extension CommonMark {
-    public struct Document: Sendable {
+    public struct Document: Sendable, Hashable {
         public let nodes: [CommonMark.Node]
 
         public init(_ nodes: [CommonMark.Node]) {
@@ -118,5 +118,13 @@ extension CommonMark.Document {
         default:
             return nil
         }
+    }
+}
+
+extension CommonMark.Document {
+    public init(blocks: [CommonMark.Block]) {
+        var output = CommonMark.Parser.Output()
+        output.append(blocks: blocks)
+        self.init(output.array(from: 0))
     }
 }

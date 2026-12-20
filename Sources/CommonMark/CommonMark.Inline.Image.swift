@@ -1,5 +1,5 @@
 extension CommonMark.Inline {
-    public struct Image: Sendable {
+    public struct Image: Sendable, Hashable {
         public var source: String
         public var title: String?
         public var description: [CommonMark.Inline]

@@ -1,5 +1,5 @@
 extension CommonMark.Block {
-    public struct Code: Sendable {
+    public struct Code: Sendable, Hashable {
         public var info: String?
         public var text: String
 

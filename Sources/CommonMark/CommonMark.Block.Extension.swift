@@ -1,3 +1,3 @@
 extension CommonMark.Block {
-    public protocol Extension: Sendable {}
+    public protocol Extension: Sendable, Hashable {}
 }

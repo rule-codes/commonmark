@@ -1,7 +1,7 @@
 public import Cardinal
 
 extension CommonMark.Block {
-    public struct Heading: Sendable {
+    public struct Heading: Sendable, Hashable {
         public var level: Cardinal
         public var content: [CommonMark.Inline]
 

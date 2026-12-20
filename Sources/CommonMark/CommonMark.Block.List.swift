@@ -1,5 +1,5 @@
 extension CommonMark.Block {
-    public struct List: Sendable {
+    public struct List: Sendable, Hashable {
         public var kind: Kind
         public var isTight: Bool
         public var items: [Item]

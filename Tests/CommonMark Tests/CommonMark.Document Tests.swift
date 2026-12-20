@@ -1,0 +1,209 @@
+import Cardinal
+import CommonMark
+import Testing
+
+extension CommonMark.Document {
+    @Suite
+    struct Test {
+        static let builder = """
+            <div class="page"><div class="row"><div class="col">
+              <script>var x = "<p>no</p>";</script>
+              <style>p { color: red }</style>
+              <h2 class="title"><span>Garden <em>notes</em></span></h2>
+              <div class="text-block">
+                Welcome to the <strong>garden</strong> of  <a href="https://example.test/a?x=1&amp;y=2">our friends</a>.
+                <div></div>
+                <p>   </p>
+                <p>Second <i>part</i> here</p>
+              </div>
+              <form><p>Hidden form text</p></form>
+              <noscript><p>Hidden script text</p></noscript>
+              <template><p>Hidden template text</p></template>
+              <ul class="list">
+                <li>First</li>
+                <li><span>Second</span> <b>bold</b></li>
+                <li></li>
+                <li>Third<ul><li>Inner one</li><li>Inner two</li></ul></li>
+              </ul>
+              <ol start="3"><li>Three</li><li>Four</li></ol>
+              <blockquote><div>Wise <em>words</em></div><p>More words</p></blockquote>
+              <figure>
+                <img src="data:image/gif;base64,R0lGOD" data-src="https://example.test/real.jpg" alt="A  real
+                  picture" title="Real">
+                <img src="https://example.test/lazy.jpg" data-lazy-src="https://example.test/lazier.jpg" alt="Lazy">
+                <img src="data:image/gif;base64,AAAA" alt="Placeholder only">
+                <img src="https://example.test/plain.png">
+              </figure>
+              <div><div><div></div></div></div>
+            </div></div></div>
+            """
+
+        static let kinds: [CommonMark.Block] = [
+            .paragraph([.text("Plain text")]),
+            .paragraph([.text("Special *chars* _here_ [x] <y> & `z` # 1. a\\b !")]),
+            .paragraph([.text("1. not a list")]),
+            .paragraph([.text("- not a list")]),
+            .paragraph([.text("# not a heading")]),
+            .paragraph([.strong([.text("strong")]), .text(" and "), .emphasis([.text("emphasis")])]),
+            .paragraph([.strong([.emphasis([.text("both")])])]),
+            .paragraph([.emphasis([.strong([.text("both")])])]),
+            .paragraph([.strong([.text("a "), .emphasis([.text("b")]), .text(" c")])]),
+            .paragraph([.link(.init(destination: "https://example.test/a b(c)", title: "T \"q\"", content: [.text("go "), .strong([.text("!")])]))]),
+            .paragraph([.link(.init(destination: "https://example.test/?a=1&b=2", title: nil, content: [.text("go")]))]),
+            .paragraph([.image(.init(source: "https://example.test/i.png", title: "Title", description: [.text("alt "), .emphasis([.text("em")])]))]),
+            .paragraph([.image(.init(source: "https://example.test/i.png", title: nil, description: []))]),
+            .paragraph([.text("one"), .softBreak, .text("two"), .lineBreak, .text("three")]),
+            .paragraph([.code("a ` b"), .html("<br>")]),
+            .heading(.init(level: Cardinal.one, content: [.text("One")])),
+            .heading(.init(level: Cardinal(2), content: [.text("Two "), .emphasis([.text("em")])])),
+            .heading(.init(level: Cardinal(3), content: [.text("Three #")])),
+            .heading(.init(level: Cardinal(4), content: [.text("Four")])),
+            .heading(.init(level: Cardinal(5), content: [.text("Five")])),
+            .heading(.init(level: Cardinal(6), content: [.text("Six")])),
+            .thematicBreak,
+            .code(.init(info: "swift", text: "let a = 1\n```\n")),
+            .code(.init(info: nil, text: "plain\n")),
+            .html("<div>\nraw\n</div>"),
+            .quote([.paragraph([.text("quoted")]), .quote([.paragraph([.text("deeper")])])]),
+            .list(
+                .init(
+                    kind: .bullet,
+                    isTight: true,
+                    items: [.init(blocks: [.paragraph([.text("a")])]), .init(blocks: [.paragraph([.text("b")])])]
+                )
+            ),
+            .list(
+                .init(
+                    kind: .bullet,
+                    isTight: false,
+                    items: [
+                        .init(blocks: [.paragraph([.text("a")]), .paragraph([.text("a2")])]),
+                        .init(blocks: [.paragraph([.text("b")])]),
+                    ]
+                )
+            ),
+            .list(
+                .init(
+                    kind: .ordered(start: 7),
+                    isTight: true,
+                    items: [
+                        .init(
+                            blocks: [
+                                .paragraph([.text("a")]),
+                                .list(.init(kind: .bullet, isTight: true, items: [.init(blocks: [.paragraph([.text("n")])])])),
+                            ]
+                        ),
+                        .init(blocks: [.paragraph([.text("b")])]),
+                    ]
+                )
+            ),
+        ]
+
+        @Suite
+        struct Unit {
+            @Test
+            func `reads nested builder markup`() {
+                let document = CommonMark.Document(html: Test.builder)
+                let expected: [CommonMark.Block] = [
+                    .heading(.init(level: Cardinal(2), content: [.text("Garden "), .emphasis([.text("notes")])])),
+                    .paragraph([
+                        .text("Welcome to the "), .strong([.text("garden")]), .text(" of "),
+                        .link(.init(destination: "https://example.test/a?x=1&y=2", title: nil, content: [.text("our friends")])),
+                        .text("."),
+                    ]),
+                    .paragraph([.text("Second "), .emphasis([.text("part")]), .text(" here")]),
+                    .list(
+                        .init(
+                            kind: .bullet,
+                            isTight: true,
+                            items: [
+                                .init(blocks: [.paragraph([.text("First")])]),
+                                .init(blocks: [.paragraph([.text("Second "), .strong([.text("bold")])])]),
+                                .init(
+                                    blocks: [
+                                        .paragraph([.text("Third")]),
+                                        .list(
+                                            .init(
+                                                kind: .bullet,
+                                                isTight: true,
+                                                items: [
+                                                    .init(blocks: [.paragraph([.text("Inner one")])]),
+                                                    .init(blocks: [.paragraph([.text("Inner two")])]),
+                                                ]
+                                            )
+                                        ),
+                                    ]
+                                ),
+                            ]
+                        )
+                    ),
+                    .list(
+                        .init(
+                            kind: .ordered(start: 3),
+                            isTight: true,
+                            items: [
+                                .init(blocks: [.paragraph([.text("Three")])]),
+                                .init(blocks: [.paragraph([.text("Four")])]),
+                            ]
+                        )
+                    ),
+                    .quote([
+                        .paragraph([.text("Wise "), .emphasis([.text("words")])]),
+                        .paragraph([.text("More words")]),
+                    ]),
+                    .paragraph([
+                        .image(.init(source: "https://example.test/real.jpg", title: "Real", description: [.text("A real picture")])),
+                        .text(" "),
+                        .image(.init(source: "https://example.test/lazier.jpg", title: nil, description: [.text("Lazy")])),
+                        .text(" "),
+                        .image(.init(source: "https://example.test/plain.png", title: nil, description: [])),
+                    ]),
+                ]
+                #expect(document.blocks == expected)
+            }
+
+            @Test
+            func `treats text directly inside a container as a paragraph`() {
+                let document = CommonMark.Document(html: "<div>one<div>two</div>three</div>")
+                #expect(document.blocks == [.paragraph([.text("one")]), .paragraph([.text("two")]), .paragraph([.text("three")])])
+            }
+
+            @Test
+            func `hashes equal documents equally`() {
+                let first = CommonMark.Document(html: Test.builder)
+                let second = CommonMark.Document(html: Test.builder)
+                #expect(first == second)
+                #expect(Set([first, second]).count == 1)
+            }
+        }
+
+        @Suite
+        struct `Edge Case` {
+            @Test
+            func `leaves out hidden and empty content`() {
+                let document = CommonMark.Document(
+                    html: "<div><form>a</form><template>b</template><noscript>c</noscript><script>d</script><style>e</style><p></p><ul></ul><blockquote><div> </div></blockquote></div>"
+                )
+                #expect(document.blocks.isEmpty)
+            }
+        }
+
+        @Suite
+        struct Integration {
+            @Test
+            func `parsing the written document gives an equal document`() {
+                let document = CommonMark.Document(html: Test.builder)
+                let parsed = CommonMark.Document(CommonMark.Parser().parse(document.markdown))
+                #expect(parsed.blocks == document.blocks)
+                #expect(parsed == document)
+            }
+
+            @Test(arguments: Test.kinds)
+            func `parsing the written block gives an equal document`(_ block: CommonMark.Block) {
+                let document = CommonMark.Document(blocks: [block])
+                let parsed = CommonMark.Document(CommonMark.Parser().parse(document.markdown))
+                #expect(parsed == document)
+            }
+        }
+    }
+}
