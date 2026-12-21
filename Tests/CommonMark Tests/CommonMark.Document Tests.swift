@@ -189,6 +189,28 @@ extension CommonMark.Document {
             }
 
             @Test
+            func `keeps the space at the edge of an inline element`() {
+                let document = CommonMark.Document(html: #"<div>The basket is empty<a href="/shop"> go back </a>to the shop.</div>"#)
+                #expect(document.plainText == "The basket is empty go back to the shop.")
+            }
+
+            @Test
+            func `separates blocks and line breaks but not adjacent inline elements`() {
+                let document = CommonMark.Document(
+                    html: "<div><span>Ann</span><span>Walks</span></div><select><option>All</option><option>Hikes</option></select>one<br>two"
+                )
+                #expect(document.plainText == "AnnWalks\nAll\nHikes\none\ntwo")
+            }
+
+            @Test
+            func `reads as plain text without the description of an image`() {
+                let document = CommonMark.Document(
+                    html: #"<p>A path <img src="https://example.test/hill.jpg" alt="Hill at dawn"> up.</p><p><img src="https://example.test/lake.jpg" alt="Lake"></p>"#
+                )
+                #expect(document.plainText == "A path  up.")
+            }
+
+            @Test
             func `hashes equal documents equally`() {
                 let first = CommonMark.Document(html: Test.builder)
                 let second = CommonMark.Document(html: Test.builder)

@@ -43,12 +43,7 @@ extension CommonMark.Document {
         var skipping: String?
         var skipDepth = 0
 
-        static let skipped: Set<String> = ["script", "style", "noscript", "template", "form"]
-        static let boundaries: Set<String> = [
-            "div", "section", "article", "main", "header", "footer", "aside", "nav", "figure", "figcaption",
-            "table", "thead", "tbody", "tfoot", "tr", "td", "th", "dl", "dt", "dd", "pre", "hr", "address",
-            "fieldset", "body", "html", "head", "center", "details", "summary", "br",
-        ]
+        static let skipped: Set<String> = ["script", "style", "noscript", "template", "title", "form"]
         static let headings: [String: Int] = ["h1": 1, "h2": 2, "h3": 3, "h4": 4, "h5": 5, "h6": 6]
     }
 }
@@ -77,7 +72,7 @@ extension CommonMark.Document.Reader {
             start(tag)
 
         case .end(let tag):
-            end(tag.name)
+            end(tag)
 
         case .doctype, .comment, .instruction:
             break
@@ -128,9 +123,6 @@ extension CommonMark.Document.Reader {
         if case .text(let previous)? = content.last {
             if previous.hasSuffix(" "), text.hasPrefix(" ") { text.removeFirst() }
             content[content.count - 1] = .text(previous + text)
-        } else if content.isEmpty, text.hasPrefix(" ") {
-            text.removeFirst()
-            if !text.isEmpty { content.append(.text(text)) }
         } else {
             content.append(.text(text))
         }
@@ -287,11 +279,12 @@ extension CommonMark.Document.Reader {
             image(tag)
 
         default:
-            if Self.boundaries.contains(name) { boundary() }
+            if Self.separates(tag) { boundary() }
         }
     }
 
-    mutating func end(_ name: String) {
+    mutating func end(_ tag: WHATWG.HTML.Token.Tag) {
+        let name = tag.name
         if Self.headings[name] != nil || name == "p" {
             if let index = frames.lastIndex(where: { Self.isBlock($0.frame) }) {
                 while frames.count > index + 1 { closeFrame() }
@@ -327,7 +320,14 @@ extension CommonMark.Document.Reader {
             closeFrame(matching: { if case .link = $0 { true } else { false } })
 
         default:
-            if Self.boundaries.contains(name) { boundary() }
+            if Self.separates(tag) { boundary() }
+        }
+    }
+
+    static func separates(_ tag: WHATWG.HTML.Token.Tag) -> Bool {
+        switch tag.display {
+        case .block, .lineBreak: true
+        case .inline, .none: false
         }
     }
 

@@ -138,10 +138,10 @@ extension CommonMark.Document {
         blocks.flatMap { block -> [String] in
             switch block {
             case .paragraph(let content):
-                [content.plainText]
+                [visible(content)].filter { !$0.allSatisfy(\.isWhitespace) }
 
             case .heading(let heading):
-                [heading.content.plainText]
+                [visible(heading.content)].filter { !$0.allSatisfy(\.isWhitespace) }
 
             case .code(let code):
                 code.text.split(separator: "\n").map(String.init)
@@ -156,5 +156,17 @@ extension CommonMark.Document {
                 []
             }
         }
+    }
+
+    static func visible(_ content: [CommonMark.Inline]) -> String {
+        content.map { inline in
+            switch inline {
+            case .image: ""
+            case .emphasis(let inner), .strong(let inner): visible(inner)
+            case .link(let link): visible(link.content)
+            default: inline.plainText
+            }
+        }
+        .joined()
     }
 }
