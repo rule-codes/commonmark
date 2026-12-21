@@ -111,7 +111,7 @@ extension CommonMark.Document.Reader {
         if frames.isEmpty {
             Self.add(inline, to: &run)
         } else {
-            Self.add(inline, to: &frames[frames.count - 1].content)
+            Self.add(inline, to: &frames[frames.endIndex - 1].content)
         }
     }
 
@@ -122,7 +122,7 @@ extension CommonMark.Document.Reader {
         }
         if case .text(let previous)? = content.last {
             if previous.hasSuffix(" "), text.hasPrefix(" ") { text.removeFirst() }
-            content[content.count - 1] = .text(previous + text)
+            content[content.endIndex - 1] = .text(previous + text)
         } else {
             content.append(.text(text))
         }
@@ -140,7 +140,7 @@ extension CommonMark.Document.Reader {
         if case .text(var text)? = content.last, text.hasSuffix(" ") {
             text.removeLast()
             after = true
-            if text.isEmpty { content.removeLast() } else { content[content.count - 1] = .text(text) }
+            if text.isEmpty { content.removeLast() } else { content[content.endIndex - 1] = .text(text) }
         }
         return (before, content, after)
     }
@@ -149,7 +149,7 @@ extension CommonMark.Document.Reader {
         let content = Self.trimmed(run).content
         run = []
         if !content.isEmpty {
-            containers[containers.count - 1].blocks.append(.paragraph(content))
+            containers[containers.endIndex - 1].blocks.append(.paragraph(content))
         }
     }
 
@@ -165,14 +165,14 @@ extension CommonMark.Document.Reader {
         switch frame {
         case .heading(let level):
             if !inner.isEmpty {
-                containers[containers.count - 1].blocks.append(
+                containers[containers.endIndex - 1].blocks.append(
                     .heading(.init(level: Cardinal(UInt(level)), content: inner))
                 )
             }
 
         case .paragraph:
             if !inner.isEmpty {
-                containers[containers.count - 1].blocks.append(.paragraph(inner))
+                containers[containers.endIndex - 1].blocks.append(.paragraph(inner))
             }
 
         case .strong, .emphasis, .link:
@@ -202,12 +202,12 @@ extension CommonMark.Document.Reader {
 
         case .quote:
             if !level.blocks.isEmpty {
-                containers[containers.count - 1].blocks.append(.quote(level.blocks))
+                containers[containers.endIndex - 1].blocks.append(.quote(level.blocks))
             }
 
         case .item:
             if !level.blocks.isEmpty {
-                containers[containers.count - 1].items.append(.init(blocks: level.blocks))
+                containers[containers.endIndex - 1].items.append(.init(blocks: level.blocks))
             }
 
         case .list(let kind):
@@ -220,12 +220,12 @@ extension CommonMark.Document.Reader {
                 }
                 return others.isEmpty || (others.count == 1 && others[0].offset == 0)
             }
-            containers[containers.count - 1].blocks.append(.list(.init(kind: kind, isTight: isTight, items: items)))
+            containers[containers.endIndex - 1].blocks.append(.list(.init(kind: kind, isTight: isTight, items: items)))
         }
     }
 
     mutating func closeItem() {
-        guard case .item = containers[containers.count - 1].kind else { return }
+        guard case .item = containers[containers.endIndex - 1].kind else { return }
         closeContainer()
     }
 }
@@ -262,7 +262,7 @@ extension CommonMark.Document.Reader {
         case "li":
             boundary()
             closeItem()
-            if case .list = containers[containers.count - 1].kind {
+            if case .list = containers[containers.endIndex - 1].kind {
                 containers.append(.init(.item))
             }
 
@@ -304,7 +304,7 @@ extension CommonMark.Document.Reader {
         case "ul", "ol":
             boundary()
             closeItem()
-            if case .list = containers[containers.count - 1].kind { closeContainer() }
+            if case .list = containers[containers.endIndex - 1].kind { closeContainer() }
 
         case "li":
             boundary()
