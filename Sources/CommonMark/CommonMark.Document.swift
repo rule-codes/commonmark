@@ -15,6 +15,26 @@ extension CommonMark.Document {
 }
 
 extension CommonMark.Document {
+    public var destinations: [String] {
+        nodes.compactMap { node in
+            guard case .link(let destination, _, _) = node else { return nil }
+            return destination
+        }
+    }
+
+    public func map<Failure: Swift.Error>(
+        destinations transform: (String) throws(Failure) -> String
+    ) throws(Failure) -> Self {
+        Self(
+            try nodes.map { (node: CommonMark.Node) throws(Failure) -> CommonMark.Node in
+                guard case .link(let destination, let title, let end) = node else { return node }
+                return .link(destination: try transform(destination), title: title, end: end)
+            }
+        )
+    }
+}
+
+extension CommonMark.Document {
     static func children(_ nodes: [CommonMark.Node], _ range: Range<Int>, base: Int) -> Int {
         var total = 0
         var index = range.lowerBound

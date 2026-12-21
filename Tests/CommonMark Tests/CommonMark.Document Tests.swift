@@ -217,10 +217,48 @@ extension CommonMark.Document {
                 #expect(first == second)
                 #expect(Set([first, second]).count == 1)
             }
+
+            @Test
+            func `maps the destination of a link in a list item`() {
+                let document = CommonMark.Document(CommonMark.Parser().parse("- one\n- [two](/a) and <https://example.test/b>\n"))
+                let expected = CommonMark.Document(CommonMark.Parser().parse("- one\n- [two](/a#x) and [https://example.test/b](https://example.test/b#x)\n"))
+                #expect(document.destinations == ["/a", "https://example.test/b"])
+                #expect(document.map(destinations: { $0 + "#x" }) == expected)
+            }
+
+            @Test
+            func `keeps the title and the content of a link it maps`() {
+                let document = CommonMark.Document(CommonMark.Parser().parse("[go *now*](/a \"Title\")"))
+                let expected = CommonMark.Document(CommonMark.Parser().parse("[go *now*](/b \"Title\")"))
+                #expect(document.destinations == ["/a"])
+                #expect(document.map(destinations: { _ in "/b" }) == expected)
+            }
         }
 
         @Suite
         struct `Edge Case` {
+            @Test
+            func `leaves the source of an image and maps the link around it`() {
+                let document = CommonMark.Document(CommonMark.Parser().parse("![alone](/i.png) [![inside](/j.png)](/a)"))
+                let expected = CommonMark.Document(CommonMark.Parser().parse("![alone](/i.png) [![inside](/j.png)](/b)"))
+                #expect(document.destinations == ["/a"])
+                #expect(document.map(destinations: { _ in "/b" }) == expected)
+            }
+
+            @Test
+            func `leaves a link in raw HTML`() {
+                let document = CommonMark.Document(CommonMark.Parser().parse("Go <a href=\"/a\">there</a>"))
+                #expect(document.destinations.isEmpty)
+                #expect(document.map(destinations: { _ in "/b" }) == document)
+            }
+
+            @Test
+            func `leaves a document without links as it is`() {
+                let document = CommonMark.Document(CommonMark.Parser().parse("# Title\n\nPlain *text*.\n"))
+                #expect(document.destinations.isEmpty)
+                #expect(document.map(destinations: { _ in "/b" }) == document)
+            }
+
             @Test
             func `leaves out hidden and empty content`() {
                 let document = CommonMark.Document(
