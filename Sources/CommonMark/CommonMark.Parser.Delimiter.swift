@@ -1,10 +1,11 @@
 public import ASCII
+public import Cardinal
 
 extension CommonMark.Parser {
     public protocol Delimiter: Sendable {
         var character: Byte { get }
-        func accepts(run count: Int) -> Bool
-        func pairs(opener: Int, closer: Int) -> Int?
-        func node(_ content: [CommonMark.Inline], characters: Int) -> CommonMark.Inline
+        func accepts(run count: Cardinal) -> Bool
+        func pairs(opener: Cardinal, closer: Cardinal) -> Cardinal?
+        func node(_ content: [CommonMark.Inline], characters: Cardinal) -> CommonMark.Inline
     }
 }

@@ -1,4 +1,5 @@
 import ASCII
+import Cardinal
 
 extension CommonMark.Parser {
     struct Inlines: ~Escapable {
@@ -411,7 +412,7 @@ extension CommonMark.Parser.Inlines {
             }
         let piece = append(kind)
         let rule = character == .ascii.asterisk || character == .ascii.underscore || isQuote ? nil : rule(for: character)
-        if let rule, !rule.accepts(run: count) {
+        if let rule, !rule.accepts(run: Cardinal(UInt(count))) {
             return
         }
         guard canOpen || canClose else { return }
@@ -501,9 +502,9 @@ extension CommonMark.Parser.Inlines {
                             used = run.count >= 2 && open.count >= 2 ? 2 : 1
                             break
                         }
-                    } else if let rule = run.rule, let pairs = rule.pairs(opener: open.count, closer: run.count) {
+                    } else if let rule = run.rule, let pairs = rule.pairs(opener: Cardinal(UInt(open.count)), closer: Cardinal(UInt(run.count))) {
                         found = true
-                        used = pairs
+                        used = Int(clamping: pairs)
                         break
                     }
                 }
@@ -543,7 +544,7 @@ extension CommonMark.Parser.Inlines {
                 current = pieces[piece].next
                 unlink(piece)
             }
-            _ = insert(.inline(rule.node(content, characters: used)), after: openerPiece)
+            _ = insert(.inline(rule.node(content, characters: Cardinal(UInt(used)))), after: openerPiece)
         } else {
             _ = insert(.open(used == 1 ? .emphasis(end: 0) : .strong(end: 0)), after: openerPiece)
             _ = insert(.close, after: pieces[closerPiece].previous ?? openerPiece)
