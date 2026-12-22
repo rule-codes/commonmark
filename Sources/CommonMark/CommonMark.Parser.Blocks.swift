@@ -78,6 +78,7 @@ extension CommonMark.Parser.Blocks {
         allMatched = false
         var container = 0
         while let last = nodes[container].last, nodes[last].isOpen {
+            let parent = container
             container = last
             line.findNextNonspace()
             var matched = true
@@ -161,7 +162,7 @@ extension CommonMark.Parser.Blocks {
                 }
             }
             if !matched {
-                return nodes[container].parent ?? 0
+                return parent
             }
         }
         allMatched = true

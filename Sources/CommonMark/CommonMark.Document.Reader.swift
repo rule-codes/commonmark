@@ -282,7 +282,7 @@ extension CommonMark.Document.Reader {
             frames.append(.init(.emphasis))
 
         case "a":
-            frames.append(.init(.link(tag[attribute: "href"].flatMap { $0.isEmpty ? nil : $0 })))
+            frames.append(.init(.link(tag[attribute: "href"] ?? "")))
 
         case "img":
             image(tag)

@@ -15,6 +15,7 @@ extension CommonMark.Extension {
         var length: Cardinal?
         var paragraph: CommonMark.Extension.Paragraph = .kept
         var places: @Sendable (CommonMark.Extension.Place) -> Bool = { _ in true }
+        var readsLines = false
 
         func open(
             _ line: Span<Byte>,
@@ -38,6 +39,7 @@ extension CommonMark.Extension {
             blocks: [CommonMark.Block],
             inlines: (String) -> [CommonMark.Inline]
         ) -> CommonMark.Block {
+            if readsLines { return .paragraph(inlines(state.lines.joined(separator: "\n"))) }
             var box = state
             box.blocks = blocks
             return .extension(box)
@@ -47,6 +49,24 @@ extension CommonMark.Extension {
             var result: [UInt8] = []
             for index in bytes.indices { result.append(bytes[index].bitPattern) }
             return String(decoding: result, as: UTF8.self)
+        }
+    }
+
+    struct Struck: CommonMark.Inline.Extension {
+        var content: [CommonMark.Inline]
+
+        var plainText: String { content.plainText }
+    }
+
+    struct Strike: CommonMark.Extension.Delimiter {
+        var character: Byte { .ascii.tilde }
+
+        func accepts(run count: Cardinal) -> Bool { count == Cardinal(2) }
+
+        func pairs(opener: Cardinal, closer: Cardinal) -> Cardinal? { opener == closer ? opener : nil }
+
+        func node(_ content: [CommonMark.Inline], characters: Cardinal) -> CommonMark.Inline {
+            .extension(Struck(content: content))
         }
     }
 

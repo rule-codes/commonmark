@@ -68,14 +68,6 @@ extension CommonMark.Parser.Scan {
         return false
     }
 
-    static func trimmed(_ bytes: Span<Byte>, _ range: Range<Int>) -> Range<Int> {
-        var start = range.lowerBound
-        var end = range.upperBound
-        while start < end, isWhitespace(bytes[start]) { start += 1 }
-        while end > start, isWhitespace(bytes[end - 1]) { end -= 1 }
-        return start..<end
-    }
-
     static func equals(_ bytes: Span<Byte>, _ range: Range<Int>, ignoringCase name: StaticString) -> Bool {
         let count = name.utf8CodeUnitCount
         guard range.count == count else { return false }

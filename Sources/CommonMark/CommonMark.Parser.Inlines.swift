@@ -547,7 +547,9 @@ extension CommonMark.Parser.Inlines {
             _ = insert(.inline(rule.node(content, characters: Cardinal(UInt(used)))), after: openerPiece)
         } else {
             _ = insert(.open(used == 1 ? .emphasis(end: 0) : .strong(end: 0)), after: openerPiece)
-            _ = insert(.close, after: pieces[closerPiece].previous ?? openerPiece)
+            if let last = pieces[closerPiece].previous {
+                _ = insert(.close, after: last)
+            }
         }
         var between = runs[closer].previous
         while let run = between, run != opener {

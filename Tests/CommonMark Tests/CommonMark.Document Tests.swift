@@ -249,6 +249,28 @@ extension CommonMark.Document {
             }
 
             @Test
+            func `hashes equal blocks equally`() {
+                #expect(Set(Test.kinds + Test.kinds) == Set(Test.kinds))
+                #expect(Set(Test.kinds).count == Test.kinds.count)
+            }
+
+            @Test
+            func `writes two lists of the same kind so that they stay two`() {
+                let list = CommonMark.Block.list(
+                    .init(kind: .bullet, isTight: true, items: [.init(blocks: [.paragraph([.text("a")])])])
+                )
+                let document = CommonMark.Document(blocks: [list, list])
+                #expect(CommonMark.Document(CommonMark.Parser().parse(document.markdown)).blocks == [list, list])
+            }
+
+            @Test
+            func `writes a code span that starts and ends with a space`() {
+                let blocks: [CommonMark.Block] = [.paragraph([.code(" a ")])]
+                let document = CommonMark.Document(blocks: blocks)
+                #expect(CommonMark.Document(CommonMark.Parser().parse(document.markdown)).blocks == blocks)
+            }
+
+            @Test
             func `hashes equal documents equally`() {
                 let first = CommonMark.Document(html: Test.builder)
                 let second = CommonMark.Document(html: Test.builder)
@@ -275,6 +297,36 @@ extension CommonMark.Document {
 
         @Suite
         struct `Edge Case` {
+            @Test
+            func `skips an element to the end tag of its own level`() {
+                let document = CommonMark.Document(html: "<template><template></template><p>a</p></template><p>b</p>")
+                #expect(document.blocks == [.paragraph([.text("b")])])
+            }
+
+            @Test
+            func `reads an anchor without a destination as its text`() {
+                let document = CommonMark.Document(html: #"<p><a name="x">go</a></p>"#)
+                #expect(document.blocks == [.paragraph([.text("go")])])
+            }
+
+            @Test
+            func `starts an HTML block at a block tag that closes itself`() {
+                let document = CommonMark.Document(CommonMark.Parser().parse("<div/>\n*a*\n"))
+                #expect(document.blocks == [.html("<div/>\n*a*")])
+            }
+
+            @Test
+            func `ends a raw HTML block at its end tag in any case after other letters`() {
+                let document = CommonMark.Document(CommonMark.Parser().parse("<script>\né</SCRIPT>\nb\n"))
+                #expect(document.blocks == [.html("<script>\né</SCRIPT>"), .paragraph([.text("b")])])
+            }
+
+            @Test
+            func `reads a null character as the replacement character`() {
+                let document = CommonMark.Document(CommonMark.Parser().parse("a\0b\n"))
+                #expect(document.blocks == [.paragraph([.text("a\u{FFFD}b")])])
+            }
+
             @Test
             func `leaves the source of an image and maps the link around it`() {
                 let document = CommonMark.Document(CommonMark.Parser().parse("![alone](/i.png) [![inside](/j.png)](/a)"))

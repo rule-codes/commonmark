@@ -15,3 +15,6 @@ extension CommonMark.Extension {
         }
     }
 }
+
+extension CommonMark.Extension.Match: Swift.Equatable where State: Swift.Equatable {}
+extension CommonMark.Extension.Match: Swift.Hashable where State: Swift.Hashable {}

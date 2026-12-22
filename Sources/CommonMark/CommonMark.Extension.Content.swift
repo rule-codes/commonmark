@@ -19,3 +19,5 @@ extension CommonMark.Extension.Content {
         return nil
     }
 }
+
+extension CommonMark.Extension.Content: Swift.Hashable {}

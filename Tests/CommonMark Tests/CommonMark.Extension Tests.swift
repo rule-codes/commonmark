@@ -76,4 +76,23 @@ struct `CommonMark.Extension Tests` {
         let start = Fixture(mark: .ascii.commercialAt, content: .none)
         #expect(CommonMark.Extension.blocks("    @\n", start) == [.code(.init(info: nil, text: "@\n"))])
     }
+
+    @Test
+    func `a block reads the text of its lines as inlines`() {
+        let start = Fixture(mark: .ascii.commercialAt, content: .text, readsLines: true)
+        #expect(
+            CommonMark.Extension.blocks("@\n*a*\nb\n", start)
+                == [.paragraph([.emphasis([.text("a")]), .softBreak, .text("b")])]
+        )
+    }
+
+    @Test
+    func `a delimiter turns the text between its runs into its node`() {
+        var parser = CommonMark.Parser()
+        parser.delimiters = [CommonMark.Extension.Strike()]
+        let blocks = CommonMark.Document(parser.parse("a ~~*b* c~~ d\n")).blocks
+        let struck = CommonMark.Extension.Struck(content: [.emphasis([.text("b")]), .text(" c")])
+        #expect(blocks == [.paragraph([.text("a "), .extension(struck), .text(" d")])])
+        #expect(CommonMark.Document(blocks: blocks).plainText == "a b c d")
+    }
 }

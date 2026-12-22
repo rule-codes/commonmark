@@ -8,3 +8,5 @@ extension CommonMark.Extension {
         case `extension`
     }
 }
+
+extension CommonMark.Extension.Place: Swift.Hashable {}
