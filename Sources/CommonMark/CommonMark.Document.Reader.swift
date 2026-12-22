@@ -14,38 +14,18 @@ extension CommonMark.Document {
 
 extension CommonMark.Document {
     struct Reader {
-        enum Frame {
-            case heading(Int)
-            case paragraph
-            case strong
-            case emphasis
-            case link(String?)
-        }
-
-        enum Container {
-            case root
-            case quote
-            case list(CommonMark.Block.List.Kind)
-            case item
-        }
-
         var containers: [Level] = [.init(.root)]
-        struct Level {
-            var kind: Container
-            var blocks: [CommonMark.Block] = []
-            var items: [CommonMark.Block.List.Item] = []
-
-            init(_ kind: Container) { self.kind = kind }
-        }
-
         var run: [CommonMark.Inline] = []
         var frames: [(frame: Frame, content: [CommonMark.Inline])] = []
         var skipping: String?
         var skipDepth = 0
-
-        static let skipped: Set<String> = ["script", "style", "noscript", "template", "title", "form"]
-        static let headings: [String: Int] = ["h1": 1, "h2": 2, "h3": 3, "h4": 4, "h5": 5, "h6": 6]
     }
+}
+
+extension CommonMark.Document.Reader {
+
+    static let skipped: Set<String> = ["script", "style", "noscript", "template", "title", "form"]
+    static let headings: [String: Int] = ["h1": 1, "h2": 2, "h3": 3, "h4": 4, "h5": 5, "h6": 6]
 }
 
 extension CommonMark.Document.Reader {
