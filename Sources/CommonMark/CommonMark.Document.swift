@@ -25,12 +25,12 @@ extension CommonMark.Document {
     public func map<Failure: Swift.Error>(
         destinations transform: (String) throws(Failure) -> String
     ) throws(Failure) -> Self {
-        Self(
-            try nodes.map { (node: CommonMark.Node) throws(Failure) -> CommonMark.Node in
-                guard case .link(let destination, let title, let end) = node else { return node }
-                return .link(destination: try transform(destination), title: title, end: end)
-            }
-        )
+        var nodes = nodes
+        for index in nodes.indices {
+            guard case .link(let destination, let title, let end) = nodes[index] else { continue }
+            nodes[index] = .link(destination: try transform(destination), title: title, end: end)
+        }
+        return Self(nodes)
     }
 }
 
@@ -151,42 +151,61 @@ extension CommonMark.Document {
 
 extension CommonMark.Document {
     public var plainText: String {
-        Self.lines(blocks).joined(separator: "\n")
+        var result = ""
+        lines(0..<nodes.count, into: &result)
+        return result
     }
 
-    static func lines(_ blocks: [CommonMark.Block]) -> [String] {
-        blocks.flatMap { block -> [String] in
-            switch block {
-            case .paragraph(let content):
-                [visible(content)].filter { !$0.allSatisfy(\.isWhitespace) }
+    func lines(_ range: Range<Int>, into result: inout String) {
+        var index = range.lowerBound
+        while index < range.upperBound {
+            let end = nodes[index].end(at: index, within: range.upperBound)
+            switch nodes[index] {
+            case .paragraph, .heading:
+                line((index + 1)..<end, into: &result)
 
-            case .heading(let heading):
-                [visible(heading.content)].filter { !$0.allSatisfy(\.isWhitespace) }
+            case .code(_, let text):
+                for line in text.split(separator: "\n") {
+                    if !result.isEmpty { result.append("\n") }
+                    result.append(contentsOf: line)
+                }
 
-            case .code(let code):
-                code.text.split(separator: "\n").map(String.init)
+            case .quote, .list, .item:
+                lines((index + 1)..<end, into: &result)
 
-            case .quote(let blocks):
-                lines(blocks)
-
-            case .list(let list):
-                list.items.flatMap { lines($0.blocks) }
-
-            case .thematicBreak, .html, .extension:
-                []
+            default:
+                break
             }
+            index = end
         }
     }
 
-    static func visible(_ content: [CommonMark.Inline]) -> String {
-        content.map { inline in
-            switch inline {
-            case .image: ""
-            case .emphasis(let inner), .strong(let inner): visible(inner)
-            case .link(let link): visible(link.content)
-            default: inline.plainText
-            }
+    func line(_ range: Range<Int>, into result: inout String) {
+        let length = result.utf8.count
+        if length > 0 { result.append("\n") }
+        let start = result.utf8.count
+        visible(range, into: &result)
+        let content = result[result.utf8.index(result.startIndex, offsetBy: start)...]
+        if content.allSatisfy(\.isWhitespace) {
+            result.removeSubrange(result.utf8.index(result.startIndex, offsetBy: length)...)
         }
-        .joined()
+    }
+
+    func visible(_ range: Range<Int>, into result: inout String) {
+        var index = range.lowerBound
+        while index < range.upperBound {
+            switch nodes[index] {
+            case .text(let text), .span(let text), .raw(let text): result.append(text)
+            case .softBreak, .lineBreak: result.append(" ")
+            case .inline(let node): result.append(node.plainText)
+
+            case .image:
+                index = nodes[index].end(at: index, within: range.upperBound)
+                continue
+
+            default: break
+            }
+            index += 1
+        }
     }
 }

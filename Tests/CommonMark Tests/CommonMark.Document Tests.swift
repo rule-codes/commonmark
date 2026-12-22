@@ -211,6 +211,44 @@ extension CommonMark.Document {
             }
 
             @Test
+            func `moves the space at the edge of nested elements out of them`() {
+                let document = CommonMark.Document(html: "a<strong> <em> b </em></strong>c<a> d </a><b> </b>e")
+                #expect(
+                    document.blocks == [
+                        .paragraph([.text("a "), .strong([.emphasis([.text("b")])]), .text(" c d e")])
+                    ]
+                )
+            }
+
+            @Test
+            func `leaves out a block that is in a list but in no item`() {
+                let document = CommonMark.Document(html: "<ul>a<p>b</p><blockquote>c</blockquote><li>d<p>e</p></li><li> </li></ul>")
+                let item = CommonMark.Block.List.Item(blocks: [.paragraph([.text("d")]), .paragraph([.text("e")])])
+                #expect(document.blocks == [.list(.init(kind: .bullet, isTight: false, items: [item]))])
+            }
+
+            @Test
+            func `writes a list, a quote and code within an item`() {
+                let document = CommonMark.Document(blocks: [
+                    .list(
+                        .init(
+                            kind: .ordered(start: 9),
+                            isTight: false,
+                            items: [
+                                .init(blocks: []),
+                                .init(blocks: [.quote([]), .quote([.paragraph([.text("a"), .softBreak, .text("b")]), .thematicBreak])]),
+                                .init(blocks: [.code(.init(info: nil, text: "c\n\nd\n"))]),
+                            ]
+                        )
+                    )
+                ])
+                #expect(
+                    document.markdown
+                        == "9.\n\n10. >\n\n    > a\n    > b\n    >\n    > ***\n\n11. ```\n    c\n\n    d\n    ```"
+                )
+            }
+
+            @Test
             func `hashes equal documents equally`() {
                 let first = CommonMark.Document(html: Test.builder)
                 let second = CommonMark.Document(html: Test.builder)

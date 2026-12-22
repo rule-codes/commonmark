@@ -2,38 +2,120 @@ import Cardinal
 
 extension CommonMark.Document {
     public var markdown: String {
-        var writer = Writer()
-        return writer.lines(blocks).joined(separator: "\n")
+        var writer = Writer(nodes: nodes)
+        writer.blocks(0..<nodes.count, isTight: false)
+        return writer.result
     }
 }
 
 extension CommonMark.Document {
     struct Writer {
-        var markers: [Bool] = []
+        let nodes: [CommonMark.Node]
+        var result = ""
+        var lines = 0
+        var first = ""
+        var rest = ""
+        var kept = 0
+        var isFresh = false
+        var isSingleLine = false
+
+        init(nodes: [CommonMark.Node]) { self.nodes = nodes }
     }
 }
 
 extension CommonMark.Document.Writer {
-    mutating func lines(_ blocks: [CommonMark.Block], separator: [String] = [""]) -> [String] {
-        var result: [String] = []
+    mutating func begin() {
+        if lines > 0 { result.append("\n") }
+        lines += 1
+        isFresh = true
+    }
+
+    mutating func end() {
+        if isFresh {
+            var length = first.utf8.count
+            for byte in first.utf8.reversed() {
+                guard length > kept, byte == UInt8(ascii: " ") else { break }
+                length -= 1
+            }
+            result.append(contentsOf: first.prefix(length))
+            isFresh = false
+        }
+        first = rest
+        kept = 0
+    }
+
+    mutating func blank() {
+        begin()
+        end()
+    }
+
+    mutating func put(_ character: Character) {
+        if character == "\n" {
+            guard isSingleLine else {
+                end()
+                begin()
+                return
+            }
+            put(" ")
+            return
+        }
+        if isFresh {
+            result.append(first)
+            isFresh = false
+        }
+        result.append(character)
+    }
+
+    mutating func put(_ text: String) {
+        guard !text.isEmpty else { return }
+        if text.utf8.contains(UInt8(ascii: "\n")) {
+            for character in text { put(character) }
+            return
+        }
+        if isFresh {
+            result.append(first)
+            isFresh = false
+        }
+        result.append(text)
+    }
+
+    mutating func put(_ character: Character, count: Int) {
+        for _ in 0..<count { put(character) }
+    }
+
+    mutating func put(lines text: String) {
+        guard !text.isEmpty else { return }
+        begin()
+        if text.last == "\n" {
+            for character in text.dropLast() { put(character) }
+        } else {
+            put(text)
+        }
+        end()
+    }
+}
+
+extension CommonMark.Document.Writer {
+    mutating func blocks(_ range: Range<Int>, isTight: Bool) {
+        let start = lines
         var previous: CommonMark.Block.List.Kind?
         var flip = false
-        for block in blocks {
-            if case .extension = block { continue }
-            var next: [String]
-            if case .list(let list) = block {
-                flip = previous.map { Self.sameFamily($0, list.kind) && !flip } ?? false
-                previous = list.kind
-                next = self.list(list, alternate: flip)
+        var index = range.lowerBound
+        while index < range.upperBound {
+            let end = nodes[index].end(at: index, within: range.upperBound)
+            defer { index = end }
+            guard nodes[index].isWritten else { continue }
+            if lines > start, !isTight { blank() }
+            if case .list(let kind, let isTight, _) = nodes[index] {
+                flip = previous.map { Self.sameFamily($0, kind) && !flip } ?? false
+                previous = kind
+                list(kind, isTight: isTight, (index + 1)..<end, alternate: flip)
             } else {
                 previous = nil
                 flip = false
-                next = self.block(block)
+                block(index, end)
             }
-            if !result.isEmpty { result += separator }
-            result += next
         }
-        return result
     }
 
     static func sameFamily(_ a: CommonMark.Block.List.Kind, _ b: CommonMark.Block.List.Kind) -> Bool {
@@ -43,194 +125,238 @@ extension CommonMark.Document.Writer {
         }
     }
 
-    mutating func block(_ block: CommonMark.Block) -> [String] {
-        switch block {
-        case .paragraph(let content):
-            return Self.split(Self.inlines(content, atStart: true))
+    mutating func block(_ index: Int, _ end: Int) {
+        let inner = (index + 1)..<end
+        switch nodes[index] {
+        case .paragraph:
+            begin()
+            inlines(inner, atStart: true)
+            self.end()
 
-        case .heading(let heading):
+        case .heading(let heading, _):
             var level = 1
-            for candidate in 2...6 where Cardinal(UInt(candidate)) <= heading.level {
+            for candidate in 2...6 where Cardinal(UInt(candidate)) <= heading {
                 level = candidate
             }
-            let text = Self.inlines(heading.content, atStart: false).replacing("\n", with: " ")
-            return [String(repeating: "#", count: level) + " " + text]
+            begin()
+            put("#", count: level)
+            put(" ")
+            isSingleLine = true
+            inlines(inner, atStart: false)
+            isSingleLine = false
+            self.end()
 
         case .thematicBreak:
-            return ["***"]
+            begin()
+            put("***")
+            self.end()
 
-        case .code(let code):
-            var fence = 3
-            for line in code.text.split(separator: "\n", omittingEmptySubsequences: false) {
-                var run = 0
-                for character in line {
-                    run = character == "`" ? run + 1 : 0
-                    fence = max(fence, run + 1)
-                }
-            }
-            let ticks = String(repeating: "`", count: fence)
-            var body = code.text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-            if body.last?.isEmpty == true { body.removeLast() }
-            return [ticks + (code.info ?? "")] + body + [ticks]
+        case .code(let info, let text):
+            code(info: info, text)
 
         case .html(let html):
-            var lines = html.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-            if lines.last?.isEmpty == true { lines.removeLast() }
-            return lines
+            put(lines: html)
 
-        case .quote(let blocks):
-            let inner = lines(blocks)
-            return inner.isEmpty ? [">"] : inner.map { $0.isEmpty ? ">" : "> " + $0 }
+        case .quote:
+            quote(inner)
 
-        case .list(let list):
-            return self.list(list, alternate: false)
-
-        case .extension:
-            return []
+        default:
+            break
         }
     }
 
-    mutating func list(_ list: CommonMark.Block.List, alternate: Bool) -> [String] {
-        var result: [String] = []
+    mutating func code(info: String?, _ text: String) {
+        let fence = max(3, Self.longestRun(in: text) + 1)
+        begin()
+        put("`", count: fence)
+        put(info ?? "")
+        end()
+        put(lines: text)
+        begin()
+        put("`", count: fence)
+        end()
+    }
+
+    static func longestRun(in text: String) -> Int {
+        var longest = 0
+        var run = 0
+        for character in text {
+            run = character == "`" ? run + 1 : 0
+            longest = max(longest, run)
+        }
+        return longest
+    }
+
+    mutating func quote(_ range: Range<Int>) {
+        let start = lines
+        first.append("> ")
+        rest.append("> ")
+        blocks(range, isTight: false)
+        if lines == start { blank() }
+        rest.removeLast(2)
+        first = rest
+    }
+
+    mutating func list(_ kind: CommonMark.Block.List.Kind, isTight: Bool, _ range: Range<Int>, alternate: Bool) {
+        let start = lines
         var number = 0
-        if case .ordered(let start) = list.kind { number = start }
-        for (offset, item) in list.items.enumerated() {
+        if case .ordered(let start) = kind { number = start }
+        var index = range.lowerBound
+        while index < range.upperBound {
+            let end = nodes[index].end(at: index, within: range.upperBound)
+            if lines > start, !isTight { blank() }
             let marker: String
-            switch list.kind {
+            switch kind {
             case .bullet: marker = alternate ? "*" : "-"
-            case .ordered: marker = "\(number + offset)" + (alternate ? ")" : ".")
+            case .ordered: marker = "\(number)" + (alternate ? ")" : ".")
             }
-            let inner = lines(item.blocks, separator: list.isTight ? [] : [""])
-            let indent = String(repeating: " ", count: marker.count + 1)
-            if offset > 0, !list.isTight { result.append("") }
-            if inner.isEmpty {
-                result.append(marker)
-                continue
+            if case .item = nodes[index] {
+                item(marker, (index + 1)..<end, isTight: isTight)
+            } else {
+                item(marker, index..<end, isTight: isTight)
             }
-            for (index, line) in inner.enumerated() {
-                if index == 0 {
-                    result.append(marker + " " + line)
-                } else {
-                    result.append(line.isEmpty ? "" : indent + line)
-                }
-            }
+            number += 1
+            index = end
         }
-        return result
     }
 
-    static func split(_ text: String) -> [String] {
-        text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+    mutating func item(_ marker: String, _ range: Range<Int>, isTight: Bool) {
+        let start = lines
+        let width = marker.utf8.count + 1
+        first.append(marker)
+        let bare = first.utf8.count
+        first.append(" ")
+        kept = first.utf8.count
+        for _ in 0..<width { rest.append(" ") }
+        blocks(range, isTight: isTight)
+        if lines == start {
+            first.removeLast(first.utf8.count - bare)
+            kept = bare
+            blank()
+        }
+        rest.removeLast(width)
+        first = rest
     }
 }
 
 extension CommonMark.Document.Writer {
-    static func inlines(_ content: [CommonMark.Inline], atStart: Bool, alternate: Bool = false) -> String {
-        var result = ""
-        for (index, inline) in content.enumerated() {
-            let first = atStart && index == 0
-            switch inline {
-            case .text(let text):
-                result += escaped(text, atStart: first)
-
-            case .code(let code):
-                result += span(code)
-
-            case .emphasis(let inner):
-                let mark = alternate ? "_" : "*"
-                result += mark + Self.inlines(inner, atStart: false, alternate: !alternate) + mark
-
-            case .strong(let inner):
-                let mark = alternate ? "__" : "**"
-                result += mark + Self.inlines(inner, atStart: false, alternate: !alternate) + mark
-
-            case .link(let link):
-                result += "[" + Self.inlines(link.content, atStart: false) + "]" + target(link.destination, link.title)
-
-            case .image(let image):
-                result += "![" + Self.inlines(image.description, atStart: false) + "]" + target(image.source, image.title)
-
-            case .html(let html):
-                result += html
-
-            case .softBreak:
-                result += "\n"
-
-            case .lineBreak:
-                result += "\\\n"
-
-            case .extension:
-                break
-            }
+    mutating func inlines(_ range: Range<Int>, atStart: Bool, alternate: Bool = false) {
+        var isFirst = atStart
+        var index = range.lowerBound
+        while index < range.upperBound {
+            let end = nodes[index].end(at: index, within: range.upperBound)
+            inline(index, end, atStart: isFirst, alternate: alternate)
+            isFirst = false
+            index = end
         }
-        return result
     }
 
-    static func escaped(_ text: String, atStart: Bool) -> String {
-        var result = ""
+    mutating func inline(_ index: Int, _ end: Int, atStart: Bool, alternate: Bool) {
+        let inner = (index + 1)..<end
+        switch nodes[index] {
+        case .text(let text):
+            escaped(text, atStart: atStart)
+
+        case .span(let code):
+            span(code)
+
+        case .emphasis:
+            let mark = alternate ? "_" : "*"
+            put(mark)
+            inlines(inner, atStart: false, alternate: !alternate)
+            put(mark)
+
+        case .strong:
+            let mark = alternate ? "__" : "**"
+            put(mark)
+            inlines(inner, atStart: false, alternate: !alternate)
+            put(mark)
+
+        case .link(let destination, let title, _):
+            put("[")
+            inlines(inner, atStart: false)
+            put("]")
+            target(destination, title)
+
+        case .image(let source, let title, _):
+            put("![")
+            inlines(inner, atStart: false)
+            put("]")
+            target(source, title)
+
+        case .raw(let html):
+            put(html)
+
+        case .softBreak:
+            put("\n" as Character)
+
+        case .lineBreak:
+            put("\\")
+            put("\n" as Character)
+
+        default:
+            break
+        }
+    }
+
+    mutating func escaped(_ text: String, atStart: Bool) {
         var digits = atStart
         var start = atStart
         for character in text {
             switch character {
             case "\\", "`", "*", "_", "[", "]", "<", ">", "&", "!", "#", "(", ")", "~", "|":
-                result.append("\\")
-                result.append(character)
+                put("\\")
                 digits = false
 
             case "-", "+", "=":
-                if start { result.append("\\") }
-                result.append(character)
+                if start { put("\\") }
                 digits = false
 
             case ".":
-                if digits, result.last?.isNumber == true { result.append("\\") }
-                result.append(character)
+                if digits, !start { put("\\") }
                 digits = false
 
             default:
-                result.append(character)
                 if !character.isNumber { digits = false }
             }
+            put(character)
             start = false
         }
-        return result
     }
 
-    static func span(_ code: String) -> String {
-        var longest = 0
-        var run = 0
-        for character in code {
-            run = character == "`" ? run + 1 : 0
-            longest = max(longest, run)
-        }
-        let ticks = String(repeating: "`", count: longest == 0 ? 1 : longest + 1)
+    mutating func span(_ code: String) {
+        let ticks = Self.longestRun(in: code) + 1
         let pad = code.hasPrefix("`") || code.hasSuffix("`") || (code.hasPrefix(" ") && code.hasSuffix(" "))
-        return ticks + (pad ? " " + code + " " : code) + ticks
+        put("`", count: ticks)
+        if pad { put(" ") }
+        put(code)
+        if pad { put(" ") }
+        put("`", count: ticks)
     }
 
-    static func target(_ destination: String, _ title: String?) -> String {
-        var result = "("
-        var plain = !destination.isEmpty
-        for character in destination where character.isWhitespace || character.isNewline || character == "<" || character == ">" {
-            plain = false
-        }
-        var escapedDestination = ""
+    mutating func target(_ destination: String, _ title: String?) {
+        let plain =
+            !destination.isEmpty
+            && !destination.contains { $0.isWhitespace || $0.isNewline || $0 == "<" || $0 == ">" }
+        put("(")
+        if !plain { put("<") }
         for character in destination {
             switch character {
-            case "\\", "&": escapedDestination += "\\" + String(character)
-            case "(", ")": escapedDestination += plain ? "\\" + String(character) : String(character)
-            case "<", ">": escapedDestination += "\\" + String(character)
-            default: escapedDestination.append(character)
+            case "\\", "&", "<", ">": put("\\")
+            case "(", ")": if plain { put("\\") }
+            default: break
             }
+            put(character)
         }
-        result += plain ? escapedDestination : "<" + escapedDestination + ">"
+        if !plain { put(">") }
         if let title {
-            var escapedTitle = ""
+            put(" \"")
             for character in title {
-                if character == "\"" || character == "\\" || character == "&" { escapedTitle += "\\" }
-                escapedTitle.append(character)
+                if character == "\"" || character == "\\" || character == "&" { put("\\") }
+                put(character)
             }
-            result += " \"" + escapedTitle + "\""
+            put("\"")
         }
-        return result + ")"
+        put(")")
     }
 }
