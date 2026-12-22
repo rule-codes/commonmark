@@ -1,72 +1,56 @@
-public import ASCII
-public import Cardinal
+import ASCII
 
 extension CommonMark.Parser {
-    public struct Line: Sendable {
-        public let bytes: [Byte]
+    struct Line: ~Escapable {
+        let bytes: Span<Byte>
         var position = Position()
 
-        public init(bytes: [Byte]) {
+        @_lifetime(copy bytes)
+        init(bytes: Span<Byte>) {
             self.bytes = bytes
         }
     }
 }
 
 extension CommonMark.Parser.Line {
-    public internal(set) var offset: Int {
-        get { position.offset }
-        set { position.offset = newValue }
+    var offset: Int { position.offset }
+
+    var column: Int { position.column }
+
+    var nextNonspace: Int { position.nextNonspace }
+
+    var indent: Int { position.indent }
+
+    var isBlank: Bool { position.isBlank }
+
+    var isIndented: Bool { position.indent >= 4 }
+
+    var partiallyConsumedTab: Bool { position.partiallyConsumedTab }
+
+    var content: Span<Byte> {
+        @_lifetime(copy self)
+        get { bytes.extracting(min(position.nextNonspace, bytes.count)..<bytes.count) }
     }
 
-    public internal(set) var column: Int {
-        get { position.column }
-        set { position.column = newValue }
+    func byte(at index: Int) -> Byte? {
+        index >= 0 && index < bytes.count ? bytes[index] : nil
     }
 
-    public internal(set) var nextNonspace: Int {
-        get { position.nextNonspace }
-        set { position.nextNonspace = newValue }
+    mutating func advance(by count: Int, columns: Bool) {
+        position.advance(by: count, columns: columns, in: bytes)
     }
 
-    public internal(set) var indent: Int {
-        get { position.indent }
-        set { position.indent = newValue }
+    mutating func advanceToNextNonspace() {
+        position.advance(by: position.nextNonspace - position.offset, columns: false, in: bytes)
     }
 
-    public internal(set) var isBlank: Bool {
-        get { position.isBlank }
-        set { position.isBlank = newValue }
+    mutating func findNextNonspace() {
+        position.findNextNonspace(in: bytes)
     }
 
-    public var isIndented: Bool { position.indent >= 4 }
-
-    public func byte(at index: Cardinal) -> Byte? {
-        let index = Int(clamping: index)
-        return index < bytes.count ? bytes[index] : nil
-    }
-
-    public var remainder: ArraySlice<Byte> {
-        bytes[min(position.offset, bytes.count)...]
-    }
-
-    public var content: ArraySlice<Byte> {
-        bytes[min(position.nextNonspace, bytes.count)...]
-    }
-
-    public mutating func advance(by count: Cardinal, in unit: Unit) {
-        position.advance(by: Int(clamping: count), columns: unit == .columns, in: bytes.span)
-    }
-
-    public mutating func advanceToNextNonspace() {
-        position.advance(by: position.nextNonspace - position.offset, columns: false, in: bytes.span)
-    }
-
-    public mutating func advanceToEnd() {
-        position.advance(by: bytes.count - position.offset, columns: false, in: bytes.span)
-        position.findNextNonspace(in: bytes.span)
-    }
-
-    public mutating func findNextNonspace() {
-        position.findNextNonspace(in: bytes.span)
+    mutating func restore(offset: Int, column: Int, partiallyConsumedTab: Bool) {
+        position.offset = offset
+        position.column = column
+        position.partiallyConsumedTab = partiallyConsumedTab
     }
 }

@@ -65,11 +65,4 @@ extension CommonMark.Parser.Line.Position {
         let next: Byte? = nextNonspace < bytes.count ? bytes[nextNonspace] : nil
         isBlank = next == nil || next == .ascii.lf
     }
-
-    func clamped(to count: Int) -> Self {
-        var position = self
-        position.offset = min(offset, count)
-        position.nextNonspace = min(nextNonspace, count)
-        return position
-    }
 }

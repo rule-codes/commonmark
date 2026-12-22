@@ -2,8 +2,8 @@ import ASCII
 
 extension CommonMark {
     public struct Parser: Sendable {
-        public var starts: [any Start]
-        public var delimiters: [any Delimiter]
+        public var starts: [any CommonMark.Extension.Start]
+        public var delimiters: [any CommonMark.Extension.Delimiter]
         public var punctuation: Punctuation
 
         public init(punctuation: Punctuation = .literal) {

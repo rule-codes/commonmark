@@ -112,7 +112,7 @@ extension CommonMark.Parser.Inlines {
         }
     }
 
-    func rule(for byte: Byte) -> (any CommonMark.Parser.Delimiter)? {
+    func rule(for byte: Byte) -> (any CommonMark.Extension.Delimiter)? {
         guard !parser.delimiters.isEmpty else { return nil }
         return parser.delimiters.first { $0.character == byte }
     }

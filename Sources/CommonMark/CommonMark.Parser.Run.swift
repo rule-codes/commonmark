@@ -8,7 +8,7 @@ extension CommonMark.Parser {
         let canOpen: Bool
         let canClose: Bool
         let piece: Int
-        var rule: (any Delimiter)?
+        var rule: (any CommonMark.Extension.Delimiter)?
         var previous: Int?
         var next: Int?
 

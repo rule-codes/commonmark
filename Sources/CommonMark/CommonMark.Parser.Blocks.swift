@@ -9,7 +9,6 @@ extension CommonMark.Parser {
         var references = References()
         var lineNumber = 0
         var scratch: [Byte] = []
-        var bytes: [Byte] = []
         var lineStart = 0
         var lineEnd = 0
         var lineNext = 0
@@ -36,16 +35,9 @@ extension CommonMark.Parser.Blocks {
         lineEnd = end
         lineNext = next
         isPlain = next == end || source[end] == .ascii.lf
-        if hasExtensions {
-            bytes.removeAll(keepingCapacity: true)
-            for index in start..<end {
-                bytes.append(source[index])
-            }
-            bytes.append(.ascii.lf)
-        }
-        var line = Line.View(bytes: source.extracting(start..<end))
+        var line = Line(bytes: source.extracting(start..<end))
         line.findNextNonspace()
-        if closes(line.position, source) { return }
+        if closes(line, source) { return }
         var allMatched = false
         guard let lastMatched = continueOpenBlocks(&line, source, allMatched: &allMatched) else { return }
         var container = lastMatched
@@ -59,24 +51,18 @@ extension CommonMark.Parser.Blocks {
         }
         _ = finalize(0, source)
     }
-
-    func line(_ position: Line.Position) -> Line {
-        var line = Line(bytes: bytes)
-        line.position = position
-        return line
-    }
 }
 
 extension CommonMark.Parser.Blocks {
-    mutating func closes(_ position: Line.Position, _ source: Span<Byte>) -> Bool {
-        guard hasExtensions else { return false }
+    mutating func closes(_ line: borrowing Line, _ source: Span<Byte>) -> Bool {
+        guard hasExtensions, let byte = line.byte(at: line.nextNonspace) else { return false }
         switch nodes[tip].kind {
         case .code, .html: return false
         default: break
         }
         var current: Int? = tip
         while let node = current {
-            if case .extension(let block) = nodes[node].kind, nodes[node].isOpen, block.closes(line(position)) {
+            if case .extension(let block) = nodes[node].kind, nodes[node].isOpen, block.content.closing == byte {
                 while tip != node {
                     tip = finalize(tip, source)
                 }
@@ -88,7 +74,7 @@ extension CommonMark.Parser.Blocks {
         return false
     }
 
-    mutating func continueOpenBlocks(_ line: inout Line.View, _ source: Span<Byte>, allMatched: inout Bool) -> Int? {
+    mutating func continueOpenBlocks(_ line: inout Line, _ source: Span<Byte>, allMatched: inout Bool) -> Int? {
         allMatched = false
         var container = 0
         while let last = nodes[container].last, nodes[last].isOpen {
@@ -155,23 +141,23 @@ extension CommonMark.Parser.Blocks {
                 }
 
             case .extension(var block):
-                var extended = self.line(line.position)
-                let result = block.continue(&extended)
-                line.position = extended.position.clamped(to: line.bytes.count)
-                nodes[container].kind = .extension(block)
-                switch result {
-                case .matched:
-                    break
-
-                case .unmatched:
+                switch block.content {
+                case .none:
                     matched = false
 
-                case .closed:
-                    while tip != container {
-                        tip = finalize(tip, source)
-                    }
-                    tip = finalize(container, source)
-                    return nil
+                case .lines:
+                    break
+
+                case .text:
+                    matched = !line.isBlank
+
+                case .blocks:
+                    guard !line.isBlank else { break }
+                    let indentation = block.indentation ?? line.indent
+                    block.indentation = indentation
+                    line.advance(by: min(line.indent, indentation), columns: true)
+                    line.findNextNonspace()
+                    nodes[container].kind = .extension(block)
                 }
             }
             if !matched {
@@ -184,7 +170,7 @@ extension CommonMark.Parser.Blocks {
 }
 
 extension CommonMark.Parser.Blocks {
-    mutating func openNewBlocks(_ line: inout Line.View, _ source: Span<Byte>, container: inout Int, allMatched: Bool) {
+    mutating func openNewBlocks(_ line: inout Line, _ source: Span<Byte>, container: inout Int, allMatched: Bool) {
         var maybeLazy = nodes[tip].isParagraph
         while !nodes[container].acceptsLines || nodes[container].isInterruptible {
             line.findNextNonspace()
@@ -194,7 +180,7 @@ extension CommonMark.Parser.Blocks {
 
             if let opened = openExtension(&line, source, container: container) {
                 container = opened
-                if case .extension(let block) = nodes[opened].kind, !block.isContainer || block.acceptsLines {
+                if case .extension(let block) = nodes[opened].kind, block.content.closing == nil {
                     break
                 }
                 maybeLazy = false
@@ -275,42 +261,29 @@ extension CommonMark.Parser.Blocks {
         }
     }
 
-    mutating func openExtension(_ line: inout Line.View, _ source: Span<Byte>, container: Int) -> Int? {
-        guard hasExtensions else { return nil }
+    mutating func openExtension(_ line: inout Line, _ source: Span<Byte>, container: Int) -> Int? {
+        guard hasExtensions, !line.isIndented, !line.isBlank else { return nil }
         let node = nodes[container]
-        var block: (any CommonMark.Parser.Block)?
-        if case .extension(let existing) = node.kind {
-            block = existing
-        }
-        var parentBlock: (any CommonMark.Parser.Block)?
-        var parentKind: CommonMark.Parser.Container.Kind?
-        if let parent = node.parent {
-            parentKind = nodes[parent].container
-            if case .extension(let existing) = nodes[parent].kind {
-                parentBlock = existing
-            }
-        }
-        let paragraph = node.isParagraph ? copy(node.content, source) : []
-        let view = CommonMark.Parser.Container(
-            kind: node.container,
-            block: block,
-            paragraph: paragraph,
-            parent: parentKind,
-            parentBlock: parentBlock,
-            isEmpty: node.first == nil
-        )
-        for start in parser.starts {
-            var attempt = self.line(line.position)
-            guard let opening = start.start(&attempt, in: view) else { continue }
-            line.position = attempt.position.clamped(to: line.bytes.count)
-            if opening.takesLastParagraphLine, node.isParagraph {
-                var end = paragraph.endIndex
-                if paragraph.last == .ascii.lf { end -= 1 }
-                if let lastBreak = paragraph[..<end].lastIndex(of: .ascii.lf) {
+        let last = node.isParagraph ? lastLine(of: node.content, source) : 0..<0
+        for index in parser.starts.indices {
+            guard let place = place(at: container, start: index) else { return nil }
+            let start = parser.starts[index]
+            let opening =
+                if node.content.isScratch {
+                    start.opening(line.content, after: scratch.span.extracting(last), in: place, index: index)
+                } else {
+                    start.opening(line.content, after: source.extracting(last), in: place, index: index)
+                }
+            guard let opening else { continue }
+            let end = opening.length.map { line.nextNonspace + min($0, line.content.count) } ?? line.bytes.count
+            line.advance(by: end - line.offset, columns: false)
+            line.findNextNonspace()
+            if opening.paragraph == .taken, node.isParagraph {
+                if last.lowerBound > node.content.start {
                     var before = Node(kind: .paragraph, startLine: node.startLine)
                     before.content = Node.Content(
                         start: node.content.start,
-                        end: node.content.start + lastBreak + 1,
+                        end: last.lowerBound,
                         isScratch: node.content.isScratch
                     )
                     before.isOpen = false
@@ -332,18 +305,30 @@ extension CommonMark.Parser.Blocks {
         return nil
     }
 
-    func copy(_ content: Node.Content, _ source: Span<Byte>) -> [Byte] {
-        var result: [Byte] = []
-        result.reserveCapacity(content.range.count)
-        for index in content.range {
-            result.append(content.isScratch ? scratch[index] : source[index])
+    func place(at index: Int, start: Int) -> CommonMark.Extension.Place? {
+        switch nodes[index].kind {
+        case .document: .document
+        case .quote: .quote
+        case .list: .list
+        case .item: .item(isEmpty: nodes[index].first == nil)
+        case .extension(let block): block.index == start && block.content.closing != nil ? .own : .extension
+        case .paragraph: nodes[index].parent.flatMap { place(at: $0, start: start) }
+        case .heading, .thematicBreak, .code, .html: nil
         }
-        return result
+    }
+
+    func lastLine(of content: Node.Content, _ source: Span<Byte>) -> Range<Int> {
+        func byte(_ index: Int) -> Byte { content.isScratch ? scratch[index] : source[index] }
+        var end = content.range.upperBound
+        if end > content.start, byte(end - 1) == .ascii.lf { end -= 1 }
+        var start = end
+        while start > content.start, byte(start - 1) != .ascii.lf { start -= 1 }
+        return start..<end
     }
 }
 
 extension CommonMark.Parser.Blocks {
-    mutating func addText(_ line: inout Line.View, _ source: Span<Byte>, container: Int, lastMatched: Int) {
+    mutating func addText(_ line: inout Line, _ source: Span<Byte>, container: Int, lastMatched: Int) {
         var container = container
         line.findNextNonspace()
         if line.isBlank, let last = nodes[container].last {
@@ -387,12 +372,9 @@ extension CommonMark.Parser.Blocks {
                 container = finalize(container, source)
             }
 
-        case .extension(var block) where block.acceptsLines:
-            if !(line.isBlank && block.isInterruptible) {
-                if block.isInterruptible {
-                    line.advanceToNextNonspace()
-                }
-                block.add(self.line(line.position))
+        case .extension(var block) where block.content.acceptsLines:
+            if !line.isBlank || (block.content == .lines && nodes[container].startLine != lineNumber) {
+                block.read(line.content)
                 nodes[container].kind = .extension(block)
             }
 

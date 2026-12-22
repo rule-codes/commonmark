@@ -1,7 +1,7 @@
 public import ASCII
 public import Cardinal
 
-extension CommonMark.Parser {
+extension CommonMark.Extension {
     public protocol Delimiter: Sendable {
         var character: Byte { get }
         func accepts(run count: Cardinal) -> Bool

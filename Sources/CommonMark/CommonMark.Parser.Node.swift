@@ -23,21 +23,6 @@ extension CommonMark.Parser {
 }
 
 extension CommonMark.Parser.Node {
-    var container: CommonMark.Parser.Container.Kind {
-        switch kind {
-        case .document: .document
-        case .quote: .quote
-        case .list: .list
-        case .item: .item
-        case .paragraph: .paragraph
-        case .heading: .heading
-        case .thematicBreak: .thematicBreak
-        case .code: .code
-        case .html: .html
-        case .extension: .extension
-        }
-    }
-
     var isParagraph: Bool {
         if case .paragraph = kind { return true }
         return false
@@ -46,7 +31,7 @@ extension CommonMark.Parser.Node {
     var acceptsLines: Bool {
         switch kind {
         case .paragraph, .heading, .code, .html: true
-        case .extension(let block): block.acceptsLines
+        case .extension(let block): block.content.acceptsLines
         default: false
         }
     }
@@ -54,7 +39,7 @@ extension CommonMark.Parser.Node {
     var isInterruptible: Bool {
         switch kind {
         case .paragraph: true
-        case .extension(let block): block.isInterruptible
+        case .extension(let block): block.content.isInterruptible
         default: false
         }
     }
@@ -66,7 +51,7 @@ extension CommonMark.Parser.Node {
         }
         switch kind {
         case .document, .quote, .item: return true
-        case .extension(let block): return block.isContainer
+        case .extension(let block): return block.content.closing != nil
         default: return false
         }
     }
