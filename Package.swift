@@ -36,6 +36,7 @@ let package = Package(
             dependencies: [
                 .target(name: "CommonMark"),
                 .product(name: "ASCII", package: "ascii"),
+                .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "WHATWG HTML", package: "whatwg-html"),
                 .product(name: "WHATWG HTML Tokenizer", package: "whatwg-html"),
             ]
