@@ -1,22 +1,22 @@
-public import ASCII
+import Cardinal
 
 extension CommonMark.Extension {
     public protocol Start: Sendable {
         associatedtype State: Sendable
-        func open(_ line: Span<Byte>, after paragraph: Span<Byte>, in place: Place) -> Match<State>?
-        func read(_ line: Span<Byte>, into state: inout State) -> Content
+        func open(_ line: Line, after paragraph: Line, in place: Place) -> Match<State>?
+        func read(_ line: Line, into state: inout State) -> Content
         func finish(
             _ state: State,
-            blocks: [CommonMark.Block],
-            inlines: (String) -> [CommonMark.Inline]
-        ) -> CommonMark.Block
+            blocks: CommonMark.Located<[CommonMark.Block]>,
+            inlines: (Passage) -> CommonMark.Located<[CommonMark.Inline]>
+        ) -> CommonMark.Located<CommonMark.Block>
     }
 }
 
 extension CommonMark.Extension.Start {
     func opening(
-        _ line: Span<Byte>,
-        after paragraph: Span<Byte>,
+        _ line: CommonMark.Extension.Line,
+        after paragraph: CommonMark.Extension.Line,
         in place: CommonMark.Extension.Place,
         index: Int
     ) -> CommonMark.Parser.Opening? {

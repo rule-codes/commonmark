@@ -1,16 +1,56 @@
+public import Text
+
 extension CommonMark {
     public struct Document: Sendable, Hashable {
         public let nodes: [CommonMark.Node]
+        public let extents: [CommonMark.Extent]
+        public let lines: Text.Line.Map?
 
-        public init(_ nodes: [CommonMark.Node]) {
+        public init(_ nodes: [CommonMark.Node], extents: [CommonMark.Extent] = [], lines: Text.Line.Map? = nil) {
+            precondition(extents.isEmpty || extents.count == nodes.count, "A located document has one extent for each node.")
             self.nodes = nodes
+            self.extents = extents
+            self.lines = lines
         }
     }
 }
 
 extension CommonMark.Document {
+    public static func == (lhs: Self, rhs: Self) -> Bool { lhs.nodes == rhs.nodes }
+
+    public func hash(into hasher: inout Hasher) { hasher.combine(nodes) }
+}
+
+extension CommonMark.Document {
     public var blocks: [CommonMark.Block] {
         Self.blocks(nodes, 0..<nodes.count, base: 0)
+    }
+
+    public var located: CommonMark.Located<[CommonMark.Block]> {
+        CommonMark.Located(blocks, extents: Self.extents(nodes, extents, 0..<extents.count, base: 0))
+    }
+}
+
+extension CommonMark.Document {
+    static func extents(
+        _ nodes: [CommonMark.Node],
+        _ extents: [CommonMark.Extent],
+        _ range: Range<Int>,
+        base: Int
+    ) -> [CommonMark.Extent] {
+        var result: [CommonMark.Extent] = []
+        result.reserveCapacity(children(nodes, range, base: base))
+        var index = range.lowerBound
+        while index < range.upperBound {
+            let end = nodes[index - base].end(at: index, within: range.upperBound)
+            var extent = extents[index - base]
+            if end > index + 1 {
+                extent.children = Self.extents(nodes, extents, index + 1..<end, base: base)
+            }
+            result.append(extent)
+            index = end
+        }
+        return result
     }
 }
 
@@ -30,7 +70,7 @@ extension CommonMark.Document {
             guard case .link(let destination, let title, let end) = nodes[index] else { continue }
             nodes[index] = .link(destination: try transform(destination), title: title, end: end)
         }
-        return Self(nodes)
+        return Self(nodes, extents: extents, lines: lines)
     }
 }
 

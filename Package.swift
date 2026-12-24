@@ -19,6 +19,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ascii", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/parser", branch: "main"),
+        .package(url: "https://github.com/rule-codes/text", branch: "main"),
         .package(url: "https://github.com/rule-codes/whatwg-html", branch: "main"),
     ],
     targets: [
@@ -28,6 +29,7 @@ let package = Package(
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Parser", package: "parser"),
+                .product(name: "Text", package: "text"),
                 .product(name: "WHATWG HTML", package: "whatwg-html"),
                 .product(name: "WHATWG HTML Tokenizer", package: "whatwg-html"),
             ]
@@ -46,6 +48,7 @@ let package = Package(
                 .target(name: "CommonMark Test Support"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Text", package: "text"),
                 .product(name: "WHATWG HTML", package: "whatwg-html"),
                 .product(name: "WHATWG HTML Tokenizer", package: "whatwg-html"),
             ]

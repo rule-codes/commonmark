@@ -13,6 +13,8 @@ extension CommonMark.Parser {
         var isTight = true
         var content = Content()
         var info: String?
+        var start = 0
+        var end = 0
         let startLine: Int
 
         init(kind: Kind, startLine: Int) {

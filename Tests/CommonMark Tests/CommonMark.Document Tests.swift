@@ -50,6 +50,14 @@ extension CommonMark.Document {
             }
 
             @Test
+            func `reads a link definition that ends the text without a line end`() {
+                let parser = CommonMark.Parser()
+                #expect(parser.parse("[a]\n\n[a]: /b") == parser.parse("[a]\n\n[a]: /b\n"))
+                #expect(CommonMark.Document(parser.parse("[a]\n\n[a]: /b")).destinations == ["/b"])
+                #expect(CommonMark.Document(parser.parse("[a](/b")).destinations.isEmpty)
+            }
+
+            @Test
             func `reads a null character as the replacement character`() {
                 let document = CommonMark.Document(CommonMark.Parser().parse("a\0b\n"))
                 #expect(document.blocks == [.paragraph([.text("a\u{FFFD}b")])])

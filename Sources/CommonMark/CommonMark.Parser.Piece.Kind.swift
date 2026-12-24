@@ -6,6 +6,6 @@ extension CommonMark.Parser.Piece {
         case leaf(CommonMark.Node)
         case open(CommonMark.Node)
         case close
-        case inline(CommonMark.Inline)
+        case inline(CommonMark.Located<CommonMark.Inline>)
     }
 }

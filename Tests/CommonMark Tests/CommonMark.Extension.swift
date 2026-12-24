@@ -7,6 +7,7 @@ extension CommonMark.Extension {
         var lines: [String] = []
         var paragraph = ""
         var blocks: [CommonMark.Block] = []
+        var passage = CommonMark.Extension.Passage()
     }
 
     struct Fixture: CommonMark.Extension.Start {
@@ -18,31 +19,37 @@ extension CommonMark.Extension {
         var readsLines = false
 
         func open(
-            _ line: Span<Byte>,
-            after paragraph: Span<Byte>,
+            _ line: CommonMark.Extension.Line,
+            after paragraph: CommonMark.Extension.Line,
             in place: CommonMark.Extension.Place
         ) -> CommonMark.Extension.Match<Box>? {
-            guard line[0] == mark, places(place) else { return nil }
+            guard line.bytes[0] == mark, places(place) else { return nil }
             var box = Box()
-            box.paragraph = Self.string(paragraph)
+            box.paragraph = Self.string(paragraph.bytes)
             return .init(state: box, content: content, length: length, paragraph: self.paragraph)
         }
 
-        func read(_ line: Span<Byte>, into state: inout Box) -> CommonMark.Extension.Content {
-            let text = Self.string(line)
+        func read(_ line: CommonMark.Extension.Line, into state: inout Box) -> CommonMark.Extension.Content {
+            let text = Self.string(line.bytes)
+            if !state.passage.bytes.isEmpty { state.passage.breakLine() }
+            state.passage.append(line.bytes.indices, of: line)
             state.lines.append(text)
             return text == "end" ? .none : content
         }
 
         func finish(
             _ state: Box,
-            blocks: [CommonMark.Block],
-            inlines: (String) -> [CommonMark.Inline]
-        ) -> CommonMark.Block {
-            if readsLines { return .paragraph(inlines(state.lines.joined(separator: "\n"))) }
+            blocks: CommonMark.Located<[CommonMark.Block]>,
+            inlines: (CommonMark.Extension.Passage) -> CommonMark.Located<[CommonMark.Inline]>
+        ) -> CommonMark.Located<CommonMark.Block> {
+            if readsLines {
+                let content = inlines(state.passage)
+                return .init(.paragraph(content.value), extents: content.extents)
+            }
             var box = state
-            box.blocks = blocks
-            return .extension(box)
+            box.passage = .init()
+            box.blocks = blocks.value
+            return .init(.extension(box), extents: blocks.extents)
         }
 
         static func string(_ bytes: Span<Byte>) -> String {
@@ -65,8 +72,11 @@ extension CommonMark.Extension {
 
         func pairs(opener: Cardinal, closer: Cardinal) -> Cardinal? { opener == closer ? opener : nil }
 
-        func node(_ content: [CommonMark.Inline], characters: Cardinal) -> CommonMark.Inline {
-            .extension(Struck(content: content))
+        func node(
+            _ content: CommonMark.Located<[CommonMark.Inline]>,
+            characters: Cardinal
+        ) -> CommonMark.Located<CommonMark.Inline> {
+            .init(.extension(Struck(content: content.value)), extents: content.extents)
         }
     }
 

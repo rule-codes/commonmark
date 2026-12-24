@@ -6,6 +6,9 @@ extension CommonMark.Extension {
         var character: Byte { get }
         func accepts(run count: Cardinal) -> Bool
         func pairs(opener: Cardinal, closer: Cardinal) -> Cardinal?
-        func node(_ content: [CommonMark.Inline], characters: Cardinal) -> CommonMark.Inline
+        func node(
+            _ content: CommonMark.Located<[CommonMark.Inline]>,
+            characters: Cardinal
+        ) -> CommonMark.Located<CommonMark.Inline>
     }
 }

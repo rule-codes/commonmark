@@ -1,4 +1,5 @@
 import ASCII
+import Text
 
 extension CommonMark {
     public struct Parser: Sendable {
@@ -17,25 +18,35 @@ extension CommonMark {
 extension CommonMark.Parser {
     public func parse(_ text: String) -> [CommonMark.Node] {
         text.utf8.span.bytes { source in
-            var blocks = Blocks(parser: self)
-            var start = 0
-            while start < source.count {
-                var end = start
-                while end < source.count, source[end] != .ascii.lf, source[end] != .ascii.cr {
-                    end += 1
-                }
-                var next = end
-                if next < source.count {
-                    let crlf = source[next] == .ascii.cr && next + 1 < source.count && source[next + 1] == .ascii.lf
-                    next += crlf ? 2 : 1
-                }
-                blocks.process(source, start, end, next)
-                start = next
-            }
-            blocks.finish(source)
+            var blocks = Blocks(parser: self, isLocated: false)
+            blocks.process(source)
             var output = Output()
             blocks.emit(source, into: &output)
             return output.nodes.array
+        }
+    }
+
+    public func located(_ text: String) -> CommonMark.Document {
+        text.utf8.span.bytes { source in
+            var blocks = Blocks(parser: self, isLocated: true)
+            blocks.process(source)
+            var output = Output()
+            blocks.emit(source, into: &output)
+            return CommonMark.Document(
+                output.nodes.array,
+                extents: output.extents,
+                lines: Text::Text.Line.Map(validatingLineStarts: blocks.lineStarts)
+            )
+        }
+    }
+
+    public func extent(of part: Range<Int>, of text: CommonMark.Extent, in source: String) -> CommonMark.Extent {
+        source.utf8.span.bytes { source in
+            let base = Origin.offset(text.range.start)
+            let bytes = source.extracting(base..<Origin.offset(text.range.end))
+            var inlines = Inlines(bytes, parser: self, references: References(), origin: nil)
+            let part = inlines.source(of: part)
+            return CommonMark.Extent(Origin.range(base + part.lowerBound, base + part.upperBound))
         }
     }
 }

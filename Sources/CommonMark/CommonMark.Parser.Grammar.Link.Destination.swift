@@ -64,7 +64,7 @@ extension CommonMark.Parser.Grammar.Link.Destination {
                 input.advance()
             }
         }
-        guard !input.isEmpty, depth == 0 else { throw .mismatch }
+        guard depth == 0 else { throw .mismatch }
         return start..<input.index
     }
 }

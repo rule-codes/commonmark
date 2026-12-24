@@ -6,6 +6,7 @@ extension CommonMark.Parser {
         let bytes: Span<Byte>
         let parser: CommonMark.Parser
         let references: References
+        let origin: Origin?
         var position = 0
         var pieces = Small<Piece>(repeating: Piece(kind: .head))
         var tail = 0
@@ -17,12 +18,13 @@ extension CommonMark.Parser {
         var scannedBackticks = false
 
         @_lifetime(copy content)
-        init(_ content: Span<Byte>, parser: CommonMark.Parser, references: References) {
+        init(_ content: Span<Byte>, parser: CommonMark.Parser, references: References, origin: Origin?) {
             var end = content.count
             while end > 0, Scan.isWhitespace(content[end - 1]) { end -= 1 }
             self.bytes = content.extracting(0..<end)
             self.parser = parser
             self.references = references
+            self.origin = origin
             pieces.append(Piece(kind: .head))
         }
     }
@@ -37,6 +39,7 @@ extension CommonMark.Parser.Inlines {
     typealias Grammar = CommonMark.Parser.Grammar
     typealias Text = CommonMark.Parser.Text
     typealias Escape = CommonMark.Parser.Escape
+    typealias Origin = CommonMark.Parser.Origin
 
     var isSmart: Bool { parser.punctuation == .smart }
 
@@ -48,10 +51,10 @@ extension CommonMark.Parser.Inlines {
         processEmphasis(bottom: nil)
     }
 
-    mutating func insert(_ kind: Piece.Kind, after piece: Int) -> Int {
+    mutating func insert(_ kind: Piece.Kind, _ lower: Int, _ upper: Int, after piece: Int) -> Int {
         let index = pieces.count
         let next = pieces[piece].next
-        pieces.append(Piece(kind: kind, previous: piece, next: next))
+        pieces.append(Piece(kind: kind, lower: lower, upper: upper, previous: piece, next: next))
         if let next {
             pieces[next].previous = index
         }
@@ -60,14 +63,18 @@ extension CommonMark.Parser.Inlines {
     }
 
     @discardableResult
-    mutating func append(_ kind: Piece.Kind) -> Int {
-        let index = insert(kind, after: tail)
+    mutating func append(_ kind: Piece.Kind, from lower: Int) -> Int {
+        let index = insert(kind, lower, position, after: tail)
         tail = index
         return index
     }
 
+    mutating func append(_ kind: Piece.Kind, _ lower: Int, _ upper: Int) {
+        tail = insert(kind, lower, upper, after: tail)
+    }
+
     mutating func append(text start: Int, _ end: Int) {
-        append(.text(start: start, end: end))
+        append(.text(start: start, end: end), start, end)
     }
 
     mutating func unlink(_ piece: Int) {
@@ -90,10 +97,20 @@ extension CommonMark.Parser.Inlines {
         unlink(piece)
     }
 
-    mutating func shrink(piece: Int, by used: Int) {
-        if case .text(let start, let end) = pieces[piece].kind {
-            pieces[piece].kind = .text(start: start, end: max(start, end - used))
-        }
+    mutating func shrink(opener piece: Int, by used: Int) -> Int {
+        guard case .text(let start, let end) = pieces[piece].kind else { return pieces[piece].upper }
+        let upper = max(start, end - used)
+        pieces[piece].upper = upper
+        pieces[piece].kind = .text(start: start, end: upper)
+        return upper
+    }
+
+    mutating func shrink(closer piece: Int, by used: Int) -> Int {
+        guard case .text(let start, let end) = pieces[piece].kind else { return pieces[piece].lower }
+        let lower = min(start + used, end)
+        pieces[piece].lower = lower
+        pieces[piece].kind = .text(start: lower, end: end)
+        return lower
     }
 }
 
@@ -131,8 +148,9 @@ extension CommonMark.Parser.Inlines {
 
         case .ascii.ampersand:
             if let entity = Escape.reference(bytes, at: position) {
+                let start = position
                 position = entity.end
-                append(.string(entity.output))
+                append(.string(entity.output), from: start)
             } else {
                 position += 1
                 append(text: position - 1, position)
@@ -149,14 +167,14 @@ extension CommonMark.Parser.Inlines {
 
         case .ascii.leftSquareBracket:
             position += 1
-            let piece = append(.text(start: position - 1, end: position))
+            let piece = append(.text(start: position - 1, end: position), from: position - 1)
             push(Bracket(piece: piece, isImage: false, position: position, delimiter: top, quote: quotes))
 
         case .ascii.exclamationMark:
             position += 1
             if Scan.byte(bytes, position) == .ascii.leftSquareBracket {
                 position += 1
-                let piece = append(.text(start: position - 2, end: position))
+                let piece = append(.text(start: position - 2, end: position), from: position - 2)
                 push(Bracket(piece: piece, isImage: true, position: position, delimiter: top, quote: quotes))
             } else {
                 append(text: position - 1, position)
@@ -205,9 +223,11 @@ extension CommonMark.Parser.Inlines {
         position += 1
         while Scan.isSpaceOrTab(Scan.byte(bytes, position)) { position += 1 }
         if breakPosition >= 2, bytes[breakPosition - 1] == .ascii.space, bytes[breakPosition - 2] == .ascii.space {
-            append(.leaf(.lineBreak))
+            var start = breakPosition
+            while start > 0, Scan.isSpaceOrTab(bytes[start - 1]) { start -= 1 }
+            append(.leaf(.lineBreak), start, breakPosition + 1)
         } else {
-            append(.leaf(.softBreak))
+            append(.leaf(.softBreak), breakPosition, breakPosition + 1)
         }
     }
 
@@ -216,11 +236,12 @@ extension CommonMark.Parser.Inlines {
         let next = Scan.byte(bytes, position)
         if let next, Scan.isPunctuation(next) {
             position += 1
-            append(text: position - 1, position)
+            append(.text(start: position - 1, end: position), from: position - 2)
         } else if next == .ascii.lf {
+            let start = position - 1
             position += 1
             while Scan.isSpaceOrTab(Scan.byte(bytes, position)) { position += 1 }
-            append(.leaf(.lineBreak))
+            append(.leaf(.lineBreak), start, start + 2)
         } else {
             append(text: position - 1, position)
         }
@@ -258,7 +279,7 @@ extension CommonMark.Parser.Inlines {
             code = Text.string(bytes.extracting(lower..<upper))
         }
         position = end
-        append(.leaf(.span(code)))
+        append(.leaf(.span(code)), from: start)
     }
 
     static func isSpace(_ byte: Byte) -> Bool {
@@ -295,7 +316,7 @@ extension CommonMark.Parser.Inlines {
             return
         }
         if let end = Grammar.HTML.Inline().match(bytes, at: position)?.end {
-            append(.leaf(.raw(Text.string(bytes.extracting(position..<end)))))
+            append(.leaf(.raw(Text.string(bytes.extracting(position..<end)))), position, end)
             position = end
             return
         }
@@ -306,23 +327,22 @@ extension CommonMark.Parser.Inlines {
     mutating func autolink() -> Bool {
         if let uri = Grammar.Autolink().match(bytes, at: position) {
             let destination = Text.string(bytes.extracting(uri.output))
-            position = uri.end
-            link(destination, text: destination)
+            link(destination, text: destination, uri.output, end: uri.end)
             return true
         }
         if let email = Grammar.Autolink.Email().match(bytes, at: position) {
             let address = Text.string(bytes.extracting(email.output))
-            position = email.end
-            link("mailto:" + address, text: address)
+            link("mailto:" + address, text: address, email.output, end: email.end)
             return true
         }
         return false
     }
 
-    mutating func link(_ destination: String, text: String) {
-        append(.open(.link(destination: destination, title: nil, end: 0)))
-        append(.string(text))
-        append(.close)
+    mutating func link(_ destination: String, text: String, _ content: Range<Int>, end: Int) {
+        append(.open(.link(destination: destination, title: nil, end: 0)), position, end)
+        append(.string(text), content.lowerBound, content.upperBound)
+        append(.close, position, end)
+        position = end
     }
 }
 
@@ -351,7 +371,7 @@ extension CommonMark.Parser.Inlines {
         var text = ""
         for _ in 0..<em { text.append("\u{2014}") }
         for _ in 0..<en { text.append("\u{2013}") }
-        append(.string(text))
+        append(.string(text), from: start)
     }
 
     mutating func period() {
@@ -363,7 +383,7 @@ extension CommonMark.Parser.Inlines {
         position += 1
         if Scan.byte(bytes, position) == .ascii.period {
             position += 1
-            append(.string("\u{2026}"))
+            append(.string("\u{2026}"), from: position - 3)
         } else {
             append(text: position - 2, position)
         }
@@ -410,7 +430,7 @@ extension CommonMark.Parser.Inlines {
             } else {
                 .text(start: start, end: position)
             }
-        let piece = append(kind)
+        let piece = append(kind, from: start)
         let rule = character == .ascii.asterisk || character == .ascii.underscore || isQuote ? nil : rule(for: character)
         if let rule, !rule.accepts(run: Cardinal(UInt(count))) {
             return
@@ -532,23 +552,22 @@ extension CommonMark.Parser.Inlines {
         runs[closer].count -= used
         let openerPiece = runs[opener].piece
         let closerPiece = runs[closer].piece
-        shrink(piece: openerPiece, by: used)
-        shrink(piece: closerPiece, by: used)
+        let lower = shrink(opener: openerPiece, by: used)
+        let upper = shrink(closer: closerPiece, by: used)
         if let rule = runs[closer].rule {
             var output = CommonMark.Parser.Output()
             emit(after: openerPiece, before: closerPiece, into: &output)
-            let nodes = output.nodes.array
-            let content = CommonMark.Document.inlines(nodes, 0..<nodes.count, base: 0)
+            let content = output.inlines()
             var current = pieces[openerPiece].next
             while let piece = current, piece != closerPiece {
                 current = pieces[piece].next
                 unlink(piece)
             }
-            _ = insert(.inline(rule.node(content, characters: Cardinal(UInt(used)))), after: openerPiece)
+            _ = insert(.inline(rule.node(content, characters: Cardinal(UInt(used)))), lower, upper, after: openerPiece)
         } else {
-            _ = insert(.open(used == 1 ? .emphasis(end: 0) : .strong(end: 0)), after: openerPiece)
+            _ = insert(.open(used == 1 ? .emphasis(end: 0) : .strong(end: 0)), lower, upper, after: openerPiece)
             if let last = pieces[closerPiece].previous {
-                _ = insert(.close, after: last)
+                _ = insert(.close, lower, upper, after: last)
             }
         }
         var between = runs[closer].previous
@@ -682,12 +701,13 @@ extension CommonMark.Parser.Inlines {
             opener.isImage
             ? .image(source: destination, title: title, end: 0)
             : .link(destination: destination, title: title, end: 0)
-        let opened = insert(.open(node), after: opener.piece)
+        let start = pieces[opener.piece].lower
+        let opened = insert(.open(node), start, position, after: opener.piece)
         if tail == opener.piece {
             tail = opened
         }
         remove(piece: opener.piece)
-        append(.close)
+        append(.close, from: start)
         brackets.removeLast()
         if !opener.isImage {
             for index in brackets.indices where !brackets[index].isImage {
@@ -703,61 +723,110 @@ extension CommonMark.Parser.Inlines {
     }
 
     func emit(after start: Int, before end: Int?, into output: inout CommonMark.Parser.Output) {
-        var pending: String?
+        var pending: (text: String, lower: Int, upper: Int)?
         var stack = CommonMark.Parser.Small<Int>(repeating: 0)
         var current = pieces[start].next
-        while let piece = current, piece != end {
-            switch pieces[piece].kind {
+        while let index = current, index != end {
+            let piece = pieces[index]
+            switch piece.kind {
             case .head:
                 break
 
             case .text(let lower, let upper):
                 if lower < upper {
-                    let text = Text.string(bytes.extracting(lower..<upper))
-                    if pending == nil {
-                        pending = text
-                    } else {
-                        pending?.append(text)
-                    }
+                    Self.append(Text.string(bytes.extracting(lower..<upper)), piece, to: &pending)
                 }
 
             case .string(let text):
-                if pending == nil {
-                    pending = text
-                } else {
-                    pending?.append(text)
-                }
+                Self.append(text, piece, to: &pending)
 
             case .leaf(let node):
-                Self.flush(&pending, into: &output)
-                output.append(node)
+                flush(&pending, into: &output)
+                output.append(node, extent(node, piece.lower, piece.upper))
 
             case .open(let node):
-                Self.flush(&pending, into: &output)
-                stack.append(output.open(node))
+                flush(&pending, into: &output)
+                stack.append(output.open(node, extent(node, piece.lower, piece.upper)))
 
             case .close:
-                Self.flush(&pending, into: &output)
+                flush(&pending, into: &output)
                 if !stack.isEmpty {
                     output.close(stack.removeLast())
                 }
 
             case .inline(let inline):
-                Self.flush(&pending, into: &output)
-                output.append(inline: inline)
+                flush(&pending, into: &output)
+                let range = origin?.range(piece.lower, piece.upper)
+                output.append(inline: inline.value, range.map { CommonMark.Extent($0, children: inline.extents) })
             }
-            current = pieces[piece].next
+            current = piece.next
         }
-        Self.flush(&pending, into: &output)
+        flush(&pending, into: &output)
         while !stack.isEmpty {
             output.close(stack.removeLast())
         }
     }
 
-    static func flush(_ pending: inout String?, into output: inout CommonMark.Parser.Output) {
-        if let text = pending, !text.isEmpty {
-            output.append(.text(text))
+    static func append(_ text: String, _ piece: Piece, to pending: inout (text: String, lower: Int, upper: Int)?) {
+        if pending == nil {
+            pending = (text, piece.lower, piece.upper)
+        } else {
+            pending?.text.append(text)
+            pending?.upper = piece.upper
+        }
+    }
+
+    func flush(_ pending: inout (text: String, lower: Int, upper: Int)?, into output: inout CommonMark.Parser.Output) {
+        if let pending, !pending.text.isEmpty {
+            let node = CommonMark.Node.text(pending.text)
+            output.append(node, extent(node, pending.lower, pending.upper))
         }
         pending = nil
+    }
+
+    func extent(_ node: CommonMark.Node, _ lower: Int, _ upper: Int) -> CommonMark.Extent? {
+        guard let origin else { return nil }
+        if case .softBreak = node {
+            return CommonMark.Extent(Origin.range(origin.end(of: lower), origin.end(of: upper)))
+        }
+        return CommonMark.Extent(origin.range(lower, upper))
+    }
+}
+
+extension CommonMark.Parser.Inlines {
+    mutating func source(of part: Range<Int>) -> Range<Int> {
+        var lower: Int?
+        var length = 0
+        while position < bytes.count {
+            let start = position
+            let byte = bytes[start]
+            switch byte {
+            case .ascii.backslash, .ascii.ampersand: parseOne()
+            case .ascii.apostrophe where isSmart, .ascii.quotationMark where isSmart: parseOne()
+            case .ascii.hyphen where isSmart, .ascii.period where isSmart: parseOne()
+
+            default:
+                position += 1
+                append(text: start, start + 1)
+            }
+            let piece = pieces[tail]
+            let count =
+                switch piece.kind {
+                case .text(let start, let end): Text.string(bytes.extracting(start..<end)).utf8.count
+                case .string(let text): text.utf8.count
+                default: 0
+                }
+            let isLiteral = count == piece.upper - piece.lower
+            if lower == nil, part.lowerBound < length + count {
+                lower = piece.lower + (isLiteral ? part.lowerBound - length : 0)
+            }
+            if part.upperBound <= length + count {
+                let upper = isLiteral ? piece.lower + max(0, part.upperBound - length) : piece.upper
+                return min(lower ?? upper, upper)..<upper
+            }
+            length += count
+        }
+        let rest = bytes.count - length
+        return (lower ?? rest + part.lowerBound)..<(rest + part.upperBound)
     }
 }
