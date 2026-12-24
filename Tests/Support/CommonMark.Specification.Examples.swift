@@ -1,7 +1,7 @@
-import CommonMark
+public import CommonMark
 
-extension Specification {
-    static let examples: [Example] = [
+extension CommonMark.Specification {
+    public static let examples: [Example] = [
         .init(number: 1, section: "Tabs", markdown: "\tfoo\tbaz\t\tbim\n", html: "<pre><code>foo\tbaz\t\tbim\n</code></pre>\n"),
         .init(number: 2, section: "Tabs", markdown: "  \tfoo\tbaz\t\tbim\n", html: "<pre><code>foo\tbaz\t\tbim\n</code></pre>\n"),
         .init(number: 3, section: "Tabs", markdown: "    a\ta\n    ὐ\ta\n", html: "<pre><code>a\ta\nὐ\ta\n</code></pre>\n"),

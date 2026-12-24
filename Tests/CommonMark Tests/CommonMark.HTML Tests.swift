@@ -1,11 +1,12 @@
 import Cardinal
 import CommonMark
+import CommonMark_Test_Support
 import Testing
 
 @Suite
 struct `CommonMark.HTML Tests` {
-    @Test(arguments: Specification.examples)
-    func `renders the blocks of a document as it renders the document`(_ example: Example) {
+    @Test(arguments: CommonMark.Specification.examples)
+    func `renders the blocks of a document as it renders the document`(_ example: CommonMark.Specification.Example) {
         let document = CommonMark.Document(CommonMark.Parser().parse(example.markdown))
         let blocks = CommonMark.HTML.serialized(CommonMark.HTML.nodes(document.blocks))
         #expect(blocks == CommonMark.HTML.serialized(CommonMark.HTML.nodes(document)))

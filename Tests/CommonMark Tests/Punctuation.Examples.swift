@@ -1,7 +1,8 @@
 import CommonMark
+import CommonMark_Test_Support
 
 extension Punctuation {
-    static let examples: [Example] = [
+    static let examples: [CommonMark.Specification.Example] = [
         .init(number: 1, section: "Smart punctuation", markdown: "\"Hello,\" said the spider.\n\"'Shelob' is my name.\"\n", html: "<p>“Hello,” said the spider.\n“‘Shelob’ is my name.”</p>\n"),
         .init(number: 2, section: "Smart punctuation", markdown: "'A', 'B', and 'C' are letters.\n", html: "<p>‘A’, ‘B’, and ‘C’ are letters.</p>\n"),
         .init(

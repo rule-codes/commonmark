@@ -12,7 +12,8 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "CommonMark", targets: ["CommonMark"])
+        .library(name: "CommonMark", targets: ["CommonMark"]),
+        .library(name: "CommonMark Test Support", targets: ["CommonMark Test Support"]),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/ascii", branch: "main"),
@@ -31,10 +32,18 @@ let package = Package(
                 .product(name: "WHATWG HTML Tokenizer", package: "whatwg-html"),
             ]
         ),
+        .target(
+            name: "CommonMark Test Support",
+            dependencies: [
+                .target(name: "CommonMark")
+            ],
+            path: "Tests/Support"
+        ),
         .testTarget(
             name: "CommonMark Tests",
             dependencies: [
                 .target(name: "CommonMark"),
+                .target(name: "CommonMark Test Support"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "WHATWG HTML", package: "whatwg-html"),
