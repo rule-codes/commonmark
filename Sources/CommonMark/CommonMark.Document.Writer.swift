@@ -9,7 +9,7 @@ extension CommonMark.Document {
 }
 
 extension CommonMark.Document {
-    struct Writer {
+    public struct Writer {
         let nodes: [CommonMark.Node]
         var result = ""
         var lines = 0
@@ -177,7 +177,7 @@ extension CommonMark.Document.Writer {
         end()
     }
 
-    static func longestRun(in text: String) -> Int {
+    public static func longestRun(in text: String) -> Int {
         var longest = 0
         var run = 0
         for character in text {
