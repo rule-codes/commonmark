@@ -1,5 +1,5 @@
 extension CommonMark {
-    public indirect enum Block: Sendable, Hashable {
+    public enum Block: Sendable, Hashable {
         case paragraph([CommonMark.Inline])
         case heading(Heading)
         case thematicBreak

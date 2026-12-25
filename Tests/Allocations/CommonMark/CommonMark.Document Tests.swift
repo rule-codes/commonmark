@@ -14,9 +14,10 @@
             }
         }
 
+        // CEILING: The blocks and the paragraph's inlines are an array each.
         @Test
-        func `CommonMark.Document.blocks allocates a paragraph, its text and the array of each`() {
-            Self.record("CommonMark.Document.blocks", expected: 4) {
+        func `CommonMark.Document.blocks allocates the blocks and a paragraph's inlines`() {
+            Self.record("CommonMark.Document.blocks", expected: 2) {
                 Benchmark.consume(Self.paragraph.blocks)
             }
         }

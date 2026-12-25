@@ -2,7 +2,7 @@ public import ASCII
 public import Text
 
 extension CommonMark.Extension {
-    public struct Line: ~Escapable {
+    public struct Line: ~Escapable, Sendable {
         public let bytes: Span<Byte>
         let start: Int?
 

@@ -36,13 +36,6 @@ extension CommonMark.Node {
         }
     }
 
-    var isWritten: Bool {
-        switch self {
-        case .thematicBreak, .paragraph, .heading, .code, .html, .quote, .list: true
-        default: false
-        }
-    }
-
     func end(at index: Int, within upper: Int) -> Int {
         guard let end else { return index + 1 }
         return min(max(end, index + 1), upper)

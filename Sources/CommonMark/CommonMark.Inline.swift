@@ -1,5 +1,5 @@
 extension CommonMark {
-    public indirect enum Inline: Sendable, Hashable {
+    public enum Inline: Sendable, Hashable {
         case text(String)
         case code(String)
         case emphasis([CommonMark.Inline])
