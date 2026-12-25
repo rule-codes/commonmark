@@ -1,7 +1,7 @@
 import ASCII
 import Parser
 import WHATWG_HTML
-import WHATWG_HTML_Tokenizer
+import WHATWG_HTML_Named_Character_References
 
 extension CommonMark.Parser.Grammar.Reference {
     struct Entity: Parsing {}
@@ -20,7 +20,7 @@ extension CommonMark.Parser.Grammar.Reference.Entity {
         guard input.take(.ascii.ampersand),
             let name = input.run(minimum: 1, maximum: 32, where: { Grammar.Scan.isAlphanumeric($0) }),
             input.take(.ascii.semicolon),
-            let characters = WHATWG.HTML.Tokenizer.Reference.characters(
+            let characters = WHATWG.HTML.NamedCharacterReference.characters(
                 named: CommonMark.Parser.Text.string(input.bytes.extracting(name.lowerBound..<(name.upperBound + 1)))
             )
         else { throw .mismatch }

@@ -31,7 +31,7 @@ let package = Package(
                 .product(name: "Parser", package: "parser"),
                 .product(name: "Text", package: "text"),
                 .product(name: "WHATWG HTML", package: "whatwg-html"),
-                .product(name: "WHATWG HTML Tokenizer", package: "whatwg-html"),
+                .product(name: "WHATWG HTML Named Character References", package: "whatwg-html"),
             ]
         ),
         .target(
