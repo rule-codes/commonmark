@@ -10,10 +10,12 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `.package(url: "https://github.com/rule-codes/commonmark", branch: "main")`
 - `.product(name: "CommonMark", package: "commonmark")`
+- `.product(name: "CommonMark Test Support", package: "commonmark")`
 
 ## Products
 
 - `CommonMark` (library)
+- `CommonMark Test Support` (library)
 
 ## Platforms
 
@@ -39,10 +41,13 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `CommonMark.Extension` (enum)
 - `CommonMark.Extension.Content` (enum)
 - `CommonMark.Extension.Delimiter` (protocol)
+- `CommonMark.Extension.Line` (struct)
 - `CommonMark.Extension.Match` (struct)
 - `CommonMark.Extension.Paragraph` (enum)
+- `CommonMark.Extension.Passage` (struct)
 - `CommonMark.Extension.Place` (enum)
 - `CommonMark.Extension.Start` (protocol)
+- `CommonMark.Extent` (struct)
 - `CommonMark.HTML` (enum)
 - `CommonMark.HTML.Element` (enum)
 - `CommonMark.HTML.Element.Heading` (enum)
@@ -53,6 +58,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `CommonMark.Inline.Extension` (protocol)
 - `CommonMark.Inline.Image` (struct)
 - `CommonMark.Inline.Link` (struct)
+- `CommonMark.Located` (struct)
 - `CommonMark.Node` (enum)
 - `CommonMark.Parser` (struct)
 - `CommonMark.Parser.Punctuation` (enum)
