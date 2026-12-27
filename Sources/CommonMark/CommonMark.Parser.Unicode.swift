@@ -6,8 +6,8 @@ extension CommonMark.Parser {
 
 extension CommonMark.Parser.Unicode {
     static func scalar(_ bytes: Span<Byte>, at index: Int) -> Swift.Unicode.Scalar? {
-        guard index >= 0, index < bytes.count else { return nil }
-        let lead = UInt32(bytes[index].bitPattern)
+        guard let first = CommonMark.Parser.Scan.byte(bytes, index) else { return nil }
+        let lead = UInt32(first.bitPattern)
         let length: Int
         var value: UInt32
         switch lead {
@@ -27,18 +27,19 @@ extension CommonMark.Parser.Unicode {
             length = 4
             value = lead & 0x07
         }
-        guard index + length <= bytes.count else { return nil }
-        for offset in 1..<length {
-            value = value << 6 | UInt32(bytes[index + offset].bitPattern & 0x3F)
+        var offset = 1
+        while offset < length {
+            guard let byte = CommonMark.Parser.Scan.byte(bytes, index &+ offset) else { return nil }
+            value = value << 6 | UInt32(byte.bitPattern & 0x3F)
+            offset &+= 1
         }
         if value == 0 { return "\u{FFFD}" }
         return Swift.Unicode.Scalar(value)
     }
 
     static func scalar(_ bytes: Span<Byte>, before index: Int) -> Swift.Unicode.Scalar? {
-        guard index > 0 else { return nil }
-        var start = index - 1
-        while start > 0, Swift.Unicode.UTF8.isContinuation(bytes[start].bitPattern) { start -= 1 }
+        var start = index &- 1
+        while let byte = CommonMark.Parser.Scan.byte(bytes, start), byte.bitPattern & 0xC0 == 0x80 { start &-= 1 }
         return scalar(bytes, at: start)
     }
 
@@ -51,8 +52,7 @@ extension CommonMark.Parser.Unicode {
     }
 
     static func isPunctuation(_ scalar: Swift.Unicode.Scalar?) -> Bool {
-        guard let scalar else { return false }
-        switch scalar.properties.generalCategory {
+        switch scalar?.properties.generalCategory {
         case .connectorPunctuation, .dashPunctuation, .openPunctuation, .closePunctuation,
             .initialPunctuation, .finalPunctuation, .otherPunctuation,
             .mathSymbol, .currencySymbol, .modifierSymbol, .otherSymbol:

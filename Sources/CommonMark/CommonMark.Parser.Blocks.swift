@@ -40,13 +40,13 @@ extension CommonMark.Parser.Blocks {
         var start = 0
         while start < source.count {
             var end = start
-            while end < source.count, source[end] != .ascii.lf, source[end] != .ascii.cr {
-                end += 1
+            while let byte = Scan.byte(source, end), byte != .ascii.lf, byte != .ascii.cr {
+                end &+= 1
             }
             var next = end
             if next < source.count {
-                let crlf = source[next] == .ascii.cr && next + 1 < source.count && source[next + 1] == .ascii.lf
-                next += crlf ? 2 : 1
+                let crlf = Scan.byte(source, next) == .ascii.cr && Scan.byte(source, next &+ 1) == .ascii.lf
+                next &+= crlf ? 2 : 1
                 if isLocated { lineStarts.append(Origin.position(next)) }
             }
             process(source, start, end, next)
@@ -56,12 +56,12 @@ extension CommonMark.Parser.Blocks {
     }
 
     mutating func process(_ source: Span<Byte>, _ start: Int, _ end: Int, _ next: Int) {
-        lineNumber += 1
+        lineNumber &+= 1
         lineStart = start
         lineEnd = end
         lineNext = next
-        isPlain = next == end || source[end] == .ascii.lf
-        var line = Line(bytes: source.extracting(start..<end))
+        isPlain = next == end || Scan.byte(source, end) == .ascii.lf
+        var line = Line(bytes: Scan.part(source, Scan.range(start, end)))
         line.findNextNonspace()
         if closes(line, source) { return }
         var allMatched = false
@@ -115,7 +115,7 @@ extension CommonMark.Parser.Blocks {
 
             case .quote:
                 if !line.isIndented, line.byte(at: line.nextNonspace) == .ascii.greaterThanSign {
-                    line.advance(by: line.indent + 1, columns: true)
+                    line.advance(by: line.indent &+ 1, columns: true)
                     if Scan.isSpaceOrTab(line.byte(at: line.offset)) {
                         line.advance(by: 1, columns: true)
                     }
@@ -125,10 +125,10 @@ extension CommonMark.Parser.Blocks {
                 }
 
             case .item(let marker):
-                if line.indent >= marker.offset + marker.padding {
-                    line.advance(by: marker.offset + marker.padding, columns: true)
+                if line.indent >= marker.offset &+ marker.padding {
+                    line.advance(by: marker.offset &+ marker.padding, columns: true)
                 } else if line.isBlank, nodes[container].first != nil {
-                    line.advance(by: line.nextNonspace - line.offset, columns: false)
+                    line.advance(by: line.nextNonspace &- line.offset, columns: false)
                 } else {
                     matched = false
                 }
@@ -147,12 +147,12 @@ extension CommonMark.Parser.Blocks {
                     var remaining = fence.offset
                     while remaining > 0, Scan.isSpaceOrTab(line.byte(at: line.offset)) {
                         line.advance(by: 1, columns: true)
-                        remaining -= 1
+                        remaining &-= 1
                     }
                 } else if line.indent >= 4 {
                     line.advance(by: 4, columns: true)
                 } else if line.isBlank {
-                    line.advance(by: line.nextNonspace - line.offset, columns: false)
+                    line.advance(by: line.nextNonspace &- line.offset, columns: false)
                 } else {
                     matched = false
                 }
@@ -186,7 +186,6 @@ extension CommonMark.Parser.Blocks {
                     let indentation = block.indentation ?? line.indent
                     block.indentation = indentation
                     line.advance(by: min(line.indent, indentation), columns: true)
-                    line.findNextNonspace()
                     nodes[container].kind = .extension(block)
                 }
             }
@@ -207,7 +206,7 @@ extension CommonMark.Parser.Blocks {
             let indented = line.isIndented
             let next = line.byte(at: line.nextNonspace)
             let isParagraph = nodes[container].isParagraph
-            let start = lineStart + line.nextNonspace
+            let start = lineStart &+ line.nextNonspace
 
             if let opened = openExtension(&line, source, container: container) {
                 container = opened
@@ -219,57 +218,56 @@ extension CommonMark.Parser.Blocks {
             }
 
             if !indented, next == .ascii.greaterThanSign {
-                line.advance(by: line.nextNonspace + 1 - line.offset, columns: false)
+                line.advance(by: line.nextNonspace &+ 1 &- line.offset, columns: false)
                 if Scan.isSpaceOrTab(line.byte(at: line.offset)) {
                     line.advance(by: 1, columns: true)
                 }
                 container = add(.quote, to: container, at: start, source)
             } else if !indented, let heading = Grammar.Heading().match(line.bytes, at: line.nextNonspace)?.output {
-                line.advance(by: line.nextNonspace + heading.length - line.offset, columns: false)
+                line.advance(by: line.nextNonspace &+ heading.length &- line.offset, columns: false)
                 container = add(.heading(level: heading.level, isSetext: false), to: container, at: start, source)
             } else if !indented, let fence = Grammar.Fence().match(line.bytes, at: line.nextNonspace)?.output {
-                let offset = line.nextNonspace - line.offset
+                let offset = line.nextNonspace &- line.offset
                 container = add(
                     .code(Node.Fence(character: fence.character, length: fence.length, offset: offset)),
                     to: container,
                     at: start,
                     source
                 )
-                line.advance(by: line.nextNonspace + fence.length - line.offset, columns: false)
+                line.advance(by: line.nextNonspace &+ fence.length &- line.offset, columns: false)
             } else if !indented,
                 let type = Grammar.HTML.Block(interruptsParagraph: isParagraph).match(line.bytes, at: line.nextNonspace)?.output
             {
-                container = add(.html(type), to: container, at: lineStart + line.offset, source)
+                container = add(.html(type), to: container, at: lineStart &+ line.offset, source)
             } else if !indented, isParagraph, let level = Grammar.Setext().match(line.bytes, at: line.nextNonspace)?.output {
                 if define(in: container, source) {
                     nodes[container].kind = .heading(level: level, isSetext: true)
                     nodes[container].end = lineEnd
-                    line.advance(by: line.bytes.count - line.offset, columns: false)
+                    line.advance(by: line.bytes.count &- line.offset, columns: false)
                 }
             } else if !indented, !(isParagraph && !allMatched), Grammar.Break().match(line.bytes, at: line.nextNonspace) != nil {
                 container = add(.thematicBreak, to: container, at: start, source)
-                line.advance(by: line.bytes.count - line.offset, columns: false)
+                line.advance(by: line.bytes.count &- line.offset, columns: false)
             } else if !indented,
                 let parsed = Grammar.List.Marker(interruptsParagraph: isParagraph).match(line.bytes, at: line.nextNonspace)?.output
             {
                 var marker = parsed.marker
                 let markerIndent = line.indent
-                line.advance(by: line.nextNonspace + parsed.length - line.offset, columns: false)
-                let savedTab = line.partiallyConsumedTab
+                line.advance(by: line.nextNonspace &+ parsed.length &- line.offset, columns: false)
                 let savedOffset = line.offset
                 let savedColumn = line.column
-                while line.column - savedColumn <= 5, Scan.isSpaceOrTab(line.byte(at: line.offset)) {
+                while line.column &- savedColumn <= 5, Scan.isSpaceOrTab(line.byte(at: line.offset)) {
                     line.advance(by: 1, columns: true)
                 }
-                let spaces = line.column - savedColumn
+                let spaces = line.column &- savedColumn
                 if spaces >= 5 || spaces < 1 || Scan.isLineEnd(line.byte(at: line.offset)) {
-                    marker.padding = parsed.length + 1
-                    line.restore(offset: savedOffset, column: savedColumn, partiallyConsumedTab: savedTab)
+                    marker.padding = parsed.length &+ 1
+                    line.restore(offset: savedOffset, column: savedColumn)
                     if spaces > 0 {
                         line.advance(by: 1, columns: true)
                     }
                 } else {
-                    marker.padding = parsed.length + spaces
+                    marker.padding = parsed.length &+ spaces
                 }
                 marker.offset = markerIndent
                 var matchesList = false
@@ -282,7 +280,7 @@ extension CommonMark.Parser.Blocks {
                 container = add(.item(marker), to: container, at: start, source)
             } else if indented, !maybeLazy, !line.isBlank {
                 line.advance(by: 4, columns: true)
-                container = add(.code(nil), to: container, at: lineStart + line.offset, source)
+                container = add(.code(nil), to: container, at: lineStart &+ line.offset, source)
             } else {
                 break
             }
@@ -305,23 +303,22 @@ extension CommonMark.Parser.Blocks {
                 if node.content.isScratch {
                     start.opening(
                         self.line(line),
-                        after: .init(scratch.span.extracting(last), start: isLocated ? origin.position(of: last.lowerBound) : nil),
+                        after: .init(Scan.part(scratch.span, last), start: isLocated ? origin.position(of: last.lowerBound) : nil),
                         in: place,
                         index: index
                     )
                 } else {
                     start.opening(
                         self.line(line),
-                        after: .init(source.extracting(last), start: isLocated ? last.lowerBound : nil),
+                        after: .init(Scan.part(source, last), start: isLocated ? last.lowerBound : nil),
                         in: place,
                         index: index
                     )
                 }
             guard let opening else { continue }
-            let first = lineStart + line.nextNonspace
-            let end = opening.length.map { line.nextNonspace + min($0, line.content.count) } ?? line.bytes.count
-            line.advance(by: end - line.offset, columns: false)
-            line.findNextNonspace()
+            let first = lineStart &+ line.nextNonspace
+            let end = opening.length.map { line.nextNonspace &+ min($0, line.content.count) } ?? line.bytes.count
+            line.advance(by: end &- line.offset, columns: false)
             if opening.paragraph == .taken, node.isParagraph {
                 if last.lowerBound > node.content.start {
                     var before = Node(kind: .paragraph, startLine: node.startLine)
@@ -343,11 +340,11 @@ extension CommonMark.Parser.Blocks {
                 )
                 nodes[container].kind = .extension(opening.block)
                 nodes[container].start = node.content.isScratch ? origin.position(of: last.lowerBound) : last.lowerBound
-                nodes[container].end = lineStart + end
+                nodes[container].end = lineStart &+ end
                 return container
             }
             let opened = add(.extension(opening.block), to: container, at: first, source)
-            nodes[opened].end = lineStart + end
+            nodes[opened].end = lineStart &+ end
             return opened
         }
         return nil
@@ -355,7 +352,7 @@ extension CommonMark.Parser.Blocks {
 
     @_lifetime(copy line)
     func line(_ line: borrowing Line) -> CommonMark.Extension.Line {
-        CommonMark.Extension.Line(line.content, start: isLocated ? lineStart + min(line.nextNonspace, line.bytes.count) : nil)
+        CommonMark.Extension.Line(line.content, start: isLocated ? lineStart &+ min(line.nextNonspace, line.bytes.count) : nil)
     }
 
     func place(at index: Int, start: Int) -> CommonMark.Extension.Place? {
@@ -371,12 +368,15 @@ extension CommonMark.Parser.Blocks {
     }
 
     func lastLine(of content: Node.Content, _ source: Span<Byte>) -> Range<Int> {
-        func byte(_ index: Int) -> Byte { content.isScratch ? scratch[index] : source[index] }
         var end = content.range.upperBound
-        if end > content.start, byte(end - 1) == .ascii.lf { end -= 1 }
+        if end > content.start, byte(end &- 1, of: content, source) == .ascii.lf { end &-= 1 }
         var start = end
-        while start > content.start, byte(start - 1) != .ascii.lf { start -= 1 }
-        return start..<end
+        while start > content.start, byte(start &- 1, of: content, source) != .ascii.lf { start &-= 1 }
+        return Scan.range(start, end)
+    }
+
+    func byte(_ index: Int, of content: Node.Content, _ source: Span<Byte>) -> Byte? {
+        content.isScratch ? Scan.byte(scratch.span, index) : Scan.byte(source, index)
     }
 }
 
@@ -442,16 +442,15 @@ extension CommonMark.Parser.Blocks {
             } else if nodes[container].acceptsLines {
                 if case .heading(_, false) = nodes[container].kind {
                     let end = Scan.headingEnd(line.bytes, from: line.offset)
-                    line.advanceToNextNonspace()
                     if line.offset < end {
-                        nodes[container].content = Node.Content(start: lineStart + line.offset, end: lineStart + end)
+                        nodes[container].content = Node.Content(start: lineStart &+ line.offset, end: lineStart &+ end)
                     }
                 } else {
                     line.advanceToNextNonspace()
                     add(line.position, to: container, source)
                 }
             } else {
-                container = add(.paragraph, to: container, at: lineStart + line.nextNonspace, source)
+                container = add(.paragraph, to: container, at: lineStart &+ line.nextNonspace, source)
                 line.advanceToNextNonspace()
                 add(line.position, to: container, source)
             }
@@ -463,10 +462,10 @@ extension CommonMark.Parser.Blocks {
         var offset = position.offset
         var spaces = 0
         if position.partiallyConsumedTab {
-            offset += 1
-            spaces = 4 - (position.column % 4)
+            offset &+= 1
+            spaces = 4 &- (position.column % 4)
         }
-        let from = min(lineStart + offset, lineEnd)
+        let from = min(lineStart &+ offset, lineEnd)
         var content = nodes[index].content
         if spaces == 0, isPlain, !content.isScratch || content.isEmpty, content.isEmpty || content.end == from {
             if content.isEmpty {
@@ -475,24 +474,24 @@ extension CommonMark.Parser.Blocks {
             content.end = lineNext
             content.isScratch = false
         } else {
-            if !content.isScratch || content.end != scratch.count {
+            if !content.isScratch {
                 let start = scratch.count
-                for index in content.range {
-                    if isLocated {
-                        origin.append(at: scratch.count, content.isScratch ? origin.position(of: index) : index)
-                    }
-                    scratch.append(content.isScratch ? scratch[index] : source[index])
+                if isLocated { origin.append(at: start, content.start) }
+                let read = Scan.part(source, content.range)
+                for index in read.indices {
+                    scratch.append(read[index])
                 }
                 content = Node.Content(start: start, end: scratch.count, isScratch: true)
             }
-            for _ in 0..<spaces {
+            for _ in Scan.range(0, spaces) {
                 scratch.append(.ascii.space)
             }
             if isLocated { origin.append(at: scratch.count, from) }
-            for index in from..<lineEnd {
-                scratch.append(source[index])
+            let rest = Scan.part(source, Scan.range(from, lineEnd))
+            for index in rest.indices {
+                scratch.append(rest[index])
             }
-            if isLocated { origin.append(at: scratch.count, max(lineEnd, lineNext - 1)) }
+            if isLocated { origin.append(at: scratch.count, max(lineEnd, lineNext &- 1)) }
             scratch.append(.ascii.lf)
             content.end = scratch.count
         }
@@ -564,15 +563,15 @@ extension CommonMark.Parser.Blocks {
         let consumed: Int
         let remains: Bool
         if content.isScratch {
-            let span = scratch.span.extracting(content.range)
+            let span = Scan.part(scratch.span, content.range)
             consumed = references.define(from: span)
-            remains = Scan.hasContent(span, consumed..<span.count)
+            remains = Scan.hasContent(span, Scan.range(consumed, span.count))
         } else {
-            let span = source.extracting(content.range)
+            let span = Scan.part(source, content.range)
             consumed = references.define(from: span)
-            remains = Scan.hasContent(span, consumed..<span.count)
+            remains = Scan.hasContent(span, Scan.range(consumed, span.count))
         }
-        nodes[index].content.start += consumed
+        nodes[index].content.start &+= consumed
         return remains
     }
 
@@ -589,9 +588,9 @@ extension CommonMark.Parser.Blocks {
             let content = nodes[index].content
             let code =
                 if content.isScratch {
-                    Self.code(content, fenced: fence != nil, scratch.span.extracting(content.range))
+                    Self.code(content, fenced: fence != nil, Scan.part(scratch.span, content.range))
                 } else {
-                    Self.code(content, fenced: fence != nil, source.extracting(content.range))
+                    Self.code(content, fenced: fence != nil, Scan.part(source, content.range))
                 }
             nodes[index].content = code.content
             nodes[index].info = code.info
@@ -608,14 +607,14 @@ extension CommonMark.Parser.Blocks {
     static func code(_ content: Node.Content, fenced: Bool, _ span: Span<Byte>) -> (content: Node.Content, info: String?) {
         var content = content
         if !fenced {
-            let end = Scan.trailingBlankLinesStart(span, 0..<span.count)
-            content.end = content.start + (end > 0 && end < span.count ? end + 1 : end)
+            let end = Scan.trailingBlankLinesStart(span)
+            content.end = content.start &+ min(end &+ 1, span.count)
             return (content, nil)
         }
         var end = 0
-        while end < span.count, span[end] != .ascii.lf { end += 1 }
-        let info = CommonMark.Parser.Text.trimmed(CommonMark.Parser.Escape.unescape(span.extracting(0..<end)))
-        content.start += min(end + 1, span.count)
+        while let byte = Scan.byte(span, end), byte != .ascii.lf { end &+= 1 }
+        let info = CommonMark.Parser.Text.trimmed(CommonMark.Parser.Escape.unescape(Scan.part(span, Scan.range(0, end))))
+        content.start &+= min(end &+ 1, span.count)
         return (content, info.isEmpty ? nil : info)
     }
 
@@ -658,9 +657,8 @@ extension CommonMark.Parser.Blocks {
 
     func end(of node: Node, _ source: Span<Byte>) -> Int {
         let content = node.content
-        guard content.end > 0 else { return node.end }
-        let last = content.isScratch ? scratch[content.end - 1] : source[content.end - 1]
-        let end = content.end - (last == .ascii.lf ? 1 : 0)
+        let last = byte(content.end &- 1, of: content, source)
+        let end = content.end &- (last == .ascii.lf ? 1 : 0)
         return content.isScratch ? origin.end(of: end) : end
     }
 
@@ -678,7 +676,7 @@ extension CommonMark.Parser.Blocks {
 
 extension CommonMark.Parser.Blocks {
     func emit(_ source: Span<Byte>, into output: inout CommonMark.Parser.Output) {
-        _ = emitChildren(of: 0, source, into: &output)
+        emit(0, source, into: &output)
     }
 
     func emitChildren(of index: Int, _ source: Span<Byte>, into output: inout CommonMark.Parser.Output) -> Int? {
@@ -696,7 +694,7 @@ extension CommonMark.Parser.Blocks {
         let node = nodes[index]
         switch node.kind {
         case .document:
-            break
+            _ = emitChildren(of: index, source, into: &output)
 
         case .quote:
             emit(.quote(end: 0), of: index, source, into: &output)
@@ -714,28 +712,28 @@ extension CommonMark.Parser.Blocks {
             output.close(opened)
 
         case .heading(let level, _):
-            let opened = output.open(.heading(level: Cardinal(UInt(level)), end: 0), extent(of: node, source))
+            let opened = output.open(.heading(level: Cardinal(UInt(bitPattern: level)), end: 0), extent(of: node, source))
             inlines(node.content, source, into: &output)
             output.close(opened)
 
         case .thematicBreak:
             output.append(.thematicBreak, extent(of: node, source))
 
-        case .code(let fence):
+        case .code:
             let text =
                 if node.content.isScratch {
-                    Self.code(scratch.span.extracting(node.content.range), fenced: fence != nil)
+                    Self.code(Scan.part(scratch.span, node.content.range))
                 } else {
-                    Self.code(source.extracting(node.content.range), fenced: fence != nil)
+                    Self.code(Scan.part(source, node.content.range))
                 }
             output.append(.code(info: node.info, text: text), extent(of: node, source))
 
         case .html:
             let text =
                 if node.content.isScratch {
-                    Self.html(scratch.span.extracting(node.content.range))
+                    Self.html(Scan.part(scratch.span, node.content.range))
                 } else {
-                    Self.html(source.extracting(node.content.range))
+                    Self.html(Scan.part(source, node.content.range))
                 }
             output.append(.html(text), extent(of: node, source))
 
@@ -762,11 +760,12 @@ extension CommonMark.Parser.Blocks {
         var extent = extent(of: nodes[index], source)
         let last = emitChildren(of: index, source, into: &output)
         let children = output.array(from: mark)
-        var blocks = CommonMark.Located(CommonMark.Document.blocks(children, mark..<output.count, base: mark))
+        let range = Scan.range(mark, output.count)
+        var blocks = CommonMark.Located(CommonMark.Document.blocks(children, range, base: mark))
         if let own = extent {
-            blocks.extents = CommonMark.Document.extents(children, Array(output.extents[mark...]), mark..<output.count, base: mark)
-            if let last {
-                extent?.range = CommonMark.Parser.Output.range(own.range, over: output.extents[last].range)
+            blocks.extents = CommonMark.Document.extents(children, Array(output.extents.dropFirst(max(mark, 0))), range, base: mark)
+            if let last = last.flatMap({ output.range(at: $0) }) {
+                extent?.range = CommonMark.Parser.Output.range(own.range, over: last)
             }
         }
         output.truncate(to: mark)
@@ -779,31 +778,23 @@ extension CommonMark.Parser.Blocks {
         output.append(block: finished.value, extent)
     }
 
-    static func code(_ bytes: Span<Byte>, fenced: Bool) -> String {
+    static func code(_ bytes: Span<Byte>) -> String {
         var text = CommonMark.Parser.Text.string(bytes)
-        if let last = bytes.indices.last {
-            if bytes[last] != .ascii.lf {
-                text.append("\n")
-            }
-        } else if !fenced {
-            text.append("\n")
-        }
+        if let last = Scan.byte(bytes, bytes.count &- 1), last != .ascii.lf { text.append("\n") }
         return text
     }
 
     static func html(_ bytes: Span<Byte>) -> String {
-        if let last = bytes.indices.last, bytes[last] == .ascii.lf {
-            return CommonMark.Parser.Text.string(bytes.extracting(0..<last))
-        }
-        return CommonMark.Parser.Text.string(bytes)
+        let end = Scan.byte(bytes, bytes.count &- 1) == .ascii.lf ? bytes.count &- 1 : bytes.count
+        return CommonMark.Parser.Text.string(Scan.part(bytes, Scan.range(0, end)))
     }
 
     func inlines(_ content: Node.Content, _ source: Span<Byte>, into output: inout CommonMark.Parser.Output) {
         let origin = isLocated ? origin(of: content) : nil
         if content.isScratch {
-            Self.inlines(scratch.span.extracting(content.range), parser, references, origin, into: &output)
+            Self.inlines(Scan.part(scratch.span, content.range), parser, references, origin, into: &output)
         } else {
-            Self.inlines(source.extracting(content.range), parser, references, origin, into: &output)
+            Self.inlines(Scan.part(source, content.range), parser, references, origin, into: &output)
         }
     }
 

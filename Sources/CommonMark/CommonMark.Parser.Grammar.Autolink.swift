@@ -15,14 +15,13 @@ extension CommonMark.Parser.Grammar.Autolink {
     typealias Grammar = CommonMark.Parser.Grammar
 
     func parse(_ input: inout Input) throws(Failure) -> Output {
-        guard input.take(.ascii.lessThanSign) else { throw .mismatch }
-        let start = input.index
-        guard input.take(where: { Grammar.Scan.isLetter($0) }) != nil,
+        guard input.take(.ascii.lessThanSign), case let start = input.index,
+            input.take(where: { Grammar.Scan.isLetter($0) }) != nil,
             input.run(minimum: 1, maximum: 31, where: Self.scheme) != nil,
             input.take(.ascii.colon),
             input.run(minimum: 0, where: Self.uri) != nil
         else { throw .mismatch }
-        let uri = start..<input.index
+        let uri = input.range(from: start)
         guard input.take(.ascii.greaterThanSign) else { throw .mismatch }
         return uri
     }

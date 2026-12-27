@@ -19,6 +19,6 @@ extension CommonMark.Parser.Grammar.HTML.Name {
         guard input.take(where: { Grammar.Scan.isLetter($0) }) != nil,
             input.run(minimum: 0, where: { Grammar.Scan.isAlphanumeric($0) || $0 == .ascii.hyphen }) != nil
         else { throw .mismatch }
-        return start..<input.index
+        return input.range(from: start)
     }
 }

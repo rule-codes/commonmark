@@ -9,5 +9,5 @@ extension CommonMark.Parser.Node {
 extension CommonMark.Parser.Node.Content {
     var isEmpty: Bool { start >= end }
 
-    var range: Range<Int> { start..<max(start, end) }
+    var range: Range<Int> { CommonMark.Parser.Scan.range(start, end) }
 }

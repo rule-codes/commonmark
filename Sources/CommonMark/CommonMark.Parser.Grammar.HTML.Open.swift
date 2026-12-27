@@ -15,8 +15,7 @@ extension CommonMark.Parser.Grammar.HTML.Open {
     typealias Grammar = CommonMark.Parser.Grammar
 
     func parse(_ input: inout Input) throws(Failure) {
-        guard input.take(.ascii.lessThanSign) else { throw .mismatch }
-        _ = try Grammar.HTML.Name().parse(&input)
+        guard input.take(.ascii.lessThanSign), Grammar.HTML.Name().attempt(&input) != nil else { throw .mismatch }
         while true {
             var attribute = input
             Grammar.HTML.whitespace(&attribute)

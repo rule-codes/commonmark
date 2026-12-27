@@ -10,31 +10,37 @@ extension CommonMark.Parser {
 extension CommonMark.Parser.Origin {
     mutating func append(at offset: Int, _ source: Int) {
         if let last = runs.last {
-            if last.source + offset - last.offset == source { return }
+            if source &- last.source == offset &- last.offset { return }
             if last.offset == offset { runs.removeLast() }
         }
         runs.append(Run(offset: offset, source: source))
     }
 
     func position(of offset: Int) -> Int {
-        let offset = offset + shift
-        guard !runs.isEmpty else { return offset }
+        let offset = offset &+ shift
+        guard var run = runs.first else { return offset }
         var low = 0
         var high = runs.count
-        while high - low > 1 {
-            let middle = low + (high - low) / 2
-            if runs[middle].offset <= offset { low = middle } else { high = middle }
+        while high &- low > 1 {
+            let middle = low &+ (high &- low) / 2
+            let candidate = runs[middle]
+            if candidate.offset <= offset {
+                low = middle
+                run = candidate
+            } else {
+                high = middle
+            }
         }
-        return runs[low].source + offset - runs[low].offset
+        return run.source &+ offset &- run.offset
     }
 
     func end(of offset: Int) -> Int {
-        offset > 0 ? position(of: offset - 1) + 1 : position(of: offset)
+        position(of: offset &- 1) &+ 1
     }
 
     func range(_ lower: Int, _ upper: Int) -> Text::Text.Range {
         let start = position(of: lower)
-        return Self.range(start, upper > lower ? end(of: upper) : start)
+        return Self.range(start, max(start, end(of: upper)))
     }
 
     static func range(_ start: Int, _ end: Int) -> Text::Text.Range {
@@ -46,7 +52,7 @@ extension CommonMark.Parser.Origin {
     }
 
     static func position(_ offset: Int) -> Text::Text.Position {
-        Text::Text.Position(_unchecked: Ordinal(UInt(offset)))
+        Text::Text.Position(_unchecked: Ordinal(UInt(bitPattern: offset)))
     }
 
     static func offset(_ position: Text::Text.Position) -> Int {

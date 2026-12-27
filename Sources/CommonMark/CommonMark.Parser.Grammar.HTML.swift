@@ -6,15 +6,6 @@ extension CommonMark.Parser.Grammar {
 
 extension CommonMark.Parser.Grammar.HTML {
     static func whitespace(_ input: inout CommonMark.Parser.Grammar.Input) {
-        var lineEnds = 0
-        while let byte = input.first {
-            if byte == .ascii.lf {
-                lineEnds += 1
-                if lineEnds > 1 { break }
-            } else if !CommonMark.Parser.Scan.isSpaceOrTab(byte) {
-                break
-            }
-            input.advance()
-        }
+        input.index = CommonMark.Parser.Link.spacesWithOneLineEnd(input.bytes, from: input.index)
     }
 }

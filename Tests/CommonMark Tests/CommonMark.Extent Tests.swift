@@ -143,12 +143,12 @@ struct `CommonMark.Extent Tests` {
         #expect(line.range(of: 1..<3).map { CommonMark.Extent($0).offsets } == 11..<13)
         var passage = CommonMark.Extension.Passage()
         #expect(passage.range == nil)
-        passage.append(0..<2, of: line)
-        passage.append(3..<5, of: line)
+        if let part = line.part(0..<2) { passage.append(part) }
+        if let part = line.part(3..<5) { passage.append(part) }
         #expect(passage.bytes == [Byte](utf8: "abcd"))
         #expect(passage.range.map { CommonMark.Extent($0).offsets } == 10..<15)
         var unplaced = CommonMark.Extension.Passage()
-        unplaced.append(0..<1, of: CommonMark.Extension.Line(bytes.span))
+        unplaced.append(CommonMark.Extension.Line(bytes.span))
         unplaced.breakLine()
         #expect(unplaced.range == nil)
     }
@@ -158,12 +158,55 @@ struct `CommonMark.Extent Tests` {
         let source = "\n\\*x&amp;yz 'w'"
         let parser = CommonMark.Parser()
         let text = try #require(parser.located(source).extents.last)
-        #expect(parser.extent(of: 1..<2, of: text, in: source).text(in: source) == "x")
-        #expect(parser.extent(of: 2..<4, of: text, in: source).text(in: source) == "&amp;y")
-        #expect(parser.extent(of: 0..<1, of: text, in: source).text(in: source) == "\\*")
-        #expect(parser.extent(of: 6..<9, of: text, in: source).text(in: source) == "'w'")
+        #expect(parser.extent(of: 1..<2, of: text, in: source)?.text(in: source) == "x")
+        #expect(parser.extent(of: 2..<4, of: text, in: source)?.text(in: source) == "&amp;y")
+        #expect(parser.extent(of: 0..<1, of: text, in: source)?.text(in: source) == "\\*")
+        #expect(parser.extent(of: 6..<9, of: text, in: source)?.text(in: source) == "'w'")
         let smart = CommonMark.Parser(punctuation: .smart)
-        #expect(smart.extent(of: 9..<10, of: text, in: source).text(in: source) == "w")
+        #expect(smart.extent(of: 9..<10, of: text, in: source)?.text(in: source) == "w")
+    }
+
+    @Test
+    func `a part outside the text, or a text outside the source, has no place`() throws {
+        let source = "a &amp; b"
+        let parser = CommonMark.Parser()
+        let text = try #require(parser.located(source).extents.last)
+        #expect(parser.extent(of: 0..<5, of: text, in: source)?.text(in: source) == source)
+        #expect(parser.extent(of: 5..<5, of: text, in: source)?.offsets == 9..<9)
+        #expect(parser.extent(of: 0..<6, of: text, in: source) == nil)
+        #expect(parser.extent(of: 6..<6, of: text, in: source) == nil)
+        #expect(parser.extent(of: -1..<1, of: text, in: source) == nil)
+        #expect(parser.extent(of: 0..<1, of: text, in: "a &amp; ") == nil)
+        let empty = CommonMark.Extent(try Text.Range(start: .zero, end: .zero))
+        #expect(parser.extent(of: 0..<0, of: empty, in: source)?.offsets == 0..<0)
+        #expect(parser.extent(of: 0..<1, of: empty, in: source) == nil)
+        let past = Text.Position(_unchecked: Ordinal(UInt.max))
+        #expect(parser.extent(of: 0..<0, of: CommonMark.Extent(try Text.Range(start: past, end: past)), in: source) == nil)
+    }
+
+    @Test
+    func `a part of a text may span a line break or a smart sign`() throws {
+        let source = "a\\\nb -- c"
+        let whole = try #require(CommonMark.Parser().located(source).extents.first)
+        #expect(CommonMark.Parser().extent(of: 1..<2, of: whole, in: source)?.text(in: source) == "b")
+        let smart = CommonMark.Parser(punctuation: .smart)
+        #expect(smart.extent(of: 4..<5, of: whole, in: source)?.text(in: source) == "--")
+        #expect(smart.extent(of: 6..<8, of: whole, in: source)?.text(in: source) == " c")
+    }
+
+    @Test
+    func `a part of a text may reach into the spaces at its end`() throws {
+        let source = "a &amp;  *b*"
+        let text = try #require(CommonMark.Parser().located(source).extents.dropFirst().first)
+        func part(_ range: Range<Int>) -> String? {
+            CommonMark.Parser().extent(of: range, of: text, in: source)?.text(in: source)
+        }
+        #expect(part(0..<5) == "a &amp;  ")
+        #expect(part(2..<4) == "&amp; ")
+        #expect(part(3..<5) == "  ")
+        #expect(part(4..<5) == " ")
+        #expect(part(5..<5)?.isEmpty == true)
+        #expect(part(0..<6) == nil)
     }
 
     @Test

@@ -15,8 +15,7 @@ extension CommonMark.Parser.Grammar.HTML.Attribute {
     typealias Grammar = CommonMark.Parser.Grammar
 
     static func starts(_ byte: Byte?) -> Bool {
-        guard let byte else { return false }
-        return Grammar.Scan.isLetter(byte) || byte == .ascii.underscore || byte == .ascii.colon
+        Grammar.Scan.isLetter(byte) || byte == .ascii.underscore || byte == .ascii.colon
     }
 
     static func continues(_ byte: Byte) -> Bool {
@@ -31,7 +30,6 @@ extension CommonMark.Parser.Grammar.HTML.Attribute {
     }
 
     func parse(_ input: inout Input) throws(Failure) {
-        guard input.take(where: { Self.starts($0) }) != nil else { throw .mismatch }
         _ = input.run(minimum: 0, where: Self.continues)
         var value = input
         Grammar.HTML.whitespace(&value)

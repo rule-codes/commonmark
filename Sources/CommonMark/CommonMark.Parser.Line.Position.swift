@@ -15,54 +15,52 @@ extension CommonMark.Parser.Line {
 extension CommonMark.Parser.Line.Position {
     mutating func advance(by count: Int, columns: Bool, in bytes: Span<Byte>) {
         var count = count
-        while count > 0, offset < bytes.count {
-            let byte = bytes[offset]
+        while count > 0, let byte = CommonMark.Parser.Scan.byte(bytes, offset) {
             if byte == .ascii.tab {
-                let toTab = 4 - (column % 4)
+                let toTab = 4 &- (column % 4)
                 if columns {
                     partiallyConsumedTab = toTab > count
                     let step = min(count, toTab)
-                    column += step
-                    offset += partiallyConsumedTab ? 0 : 1
-                    count -= step
+                    column &+= step
+                    offset &+= partiallyConsumedTab ? 0 : 1
+                    count &-= step
                 } else {
                     partiallyConsumedTab = false
-                    column += toTab
-                    offset += 1
-                    count -= 1
+                    column &+= toTab
+                    offset &+= 1
+                    count &-= 1
                 }
             } else {
                 partiallyConsumedTab = false
-                offset += 1
-                column += 1
-                count -= 1
+                offset &+= 1
+                column &+= 1
+                count &-= 1
             }
         }
     }
 
     mutating func findNextNonspace(in bytes: Span<Byte>) {
-        var toTab = 4 - (column % 4)
+        var toTab = 4 &- (column % 4)
         if nextNonspace <= offset {
             nextNonspace = offset
             nextNonspaceColumn = column
-            while nextNonspace < bytes.count {
-                let byte = bytes[nextNonspace]
+            while let byte = CommonMark.Parser.Scan.byte(bytes, nextNonspace) {
                 if byte == .ascii.space {
-                    nextNonspace += 1
-                    nextNonspaceColumn += 1
-                    toTab -= 1
+                    nextNonspace &+= 1
+                    nextNonspaceColumn &+= 1
+                    toTab &-= 1
                     if toTab == 0 { toTab = 4 }
                 } else if byte == .ascii.tab {
-                    nextNonspace += 1
-                    nextNonspaceColumn += toTab
+                    nextNonspace &+= 1
+                    nextNonspaceColumn &+= toTab
                     toTab = 4
                 } else {
                     break
                 }
             }
         }
-        indent = nextNonspaceColumn - column
-        let next: Byte? = nextNonspace < bytes.count ? bytes[nextNonspace] : nil
+        indent = nextNonspaceColumn &- column
+        let next = CommonMark.Parser.Scan.byte(bytes, nextNonspace)
         isBlank = next == nil || next == .ascii.lf
     }
 }

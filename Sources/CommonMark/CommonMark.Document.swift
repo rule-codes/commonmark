@@ -6,8 +6,20 @@ extension CommonMark {
         public let extents: [CommonMark.Extent]
         public let lines: Text.Line.Map?
 
-        public init(_ nodes: [CommonMark.Node], extents: [CommonMark.Extent] = [], lines: Text.Line.Map? = nil) {
-            precondition(extents.isEmpty || extents.count == nodes.count, "A located document has one extent for each node.")
+        public init(_ nodes: [CommonMark.Node]) {
+            self.nodes = nodes
+            self.extents = []
+            self.lines = nil
+        }
+
+        public init?(_ nodes: [CommonMark.Node], extents: [CommonMark.Extent], lines: Text.Line.Map? = nil) {
+            guard extents.isEmpty || extents.count == nodes.count else { return nil }
+            self.nodes = nodes
+            self.extents = extents
+            self.lines = lines
+        }
+
+        init(nodes: [CommonMark.Node], extents: [CommonMark.Extent], lines: Text.Line.Map?) {
             self.nodes = nodes
             self.extents = extents
             self.lines = lines
@@ -38,17 +50,15 @@ extension CommonMark.Document {
         _ range: Range<Int>,
         base: Int
     ) -> [CommonMark.Extent] {
+        var children = CommonMark.Node.Children(range, base: base)
         var result: [CommonMark.Extent] = []
-        result.reserveCapacity(children(nodes, range, base: base))
-        var index = range.lowerBound
-        while index < range.upperBound {
-            let end = nodes[index - base].end(at: index, within: range.upperBound)
-            var extent = extents[index - base]
-            if end > index + 1 {
-                extent.children = Self.extents(nodes, extents, index + 1..<end, base: base)
+        result.reserve(for: children, in: nodes)
+        while let child = children.next(in: nodes) {
+            var extent = extents[child.index &- base]
+            if !child.inner.isEmpty {
+                extent.children = Self.extents(nodes, extents, child.inner, base: base)
             }
             result.append(extent)
-            index = end
         }
         return result
     }
@@ -70,46 +80,33 @@ extension CommonMark.Document {
             guard case .link(let destination, let title, let end) = nodes[index] else { continue }
             nodes[index] = .link(destination: try transform(destination), title: title, end: end)
         }
-        return Self(nodes, extents: extents, lines: lines)
+        return Self(nodes: nodes, extents: extents, lines: lines)
     }
 }
 
 extension CommonMark.Document {
-    static func children(_ nodes: [CommonMark.Node], _ range: Range<Int>, base: Int) -> Int {
-        var total = 0
-        var index = range.lowerBound
-        while index < range.upperBound {
-            index = nodes[index - base].end(at: index, within: range.upperBound)
-            total += 1
-        }
-        return total
-    }
-
     static func blocks(_ nodes: [CommonMark.Node], _ range: Range<Int>, base: Int) -> [CommonMark.Block] {
+        var children = CommonMark.Node.Children(range, base: base)
         var result: [CommonMark.Block] = []
-        result.reserveCapacity(children(nodes, range, base: base))
-        var index = range.lowerBound
-        while index < range.upperBound {
-            let end = nodes[index - base].end(at: index, within: range.upperBound)
-            if let block = block(nodes, index, end, base: base) {
+        result.reserve(for: children, in: nodes)
+        while let child = children.next(in: nodes) {
+            if let block = block(nodes, child, base: base) {
                 result.append(block)
             }
-            index = end
         }
         return result
     }
 
-    static func block(_ nodes: [CommonMark.Node], _ index: Int, _ end: Int, base: Int) -> CommonMark.Block? {
-        let inner = (index + 1)..<end
-        switch nodes[index - base] {
+    static func block(_ nodes: [CommonMark.Node], _ child: CommonMark.Node.Child, base: Int) -> CommonMark.Block? {
+        switch nodes.node(child, base: base) {
         case .thematicBreak:
             return .thematicBreak
 
         case .paragraph:
-            return .paragraph(inlines(nodes, inner, base: base))
+            return .paragraph(inlines(nodes, child.inner, base: base))
 
         case .heading(let level, _):
-            return .heading(.init(level: level, content: inlines(nodes, inner, base: base)))
+            return .heading(.init(level: level, content: inlines(nodes, child.inner, base: base)))
 
         case .code(let info, let text):
             return .code(.init(info: info, text: text))
@@ -118,20 +115,18 @@ extension CommonMark.Document {
             return .html(html)
 
         case .quote:
-            return .quote(blocks(nodes, inner, base: base))
+            return .quote(blocks(nodes, child.inner, base: base))
 
         case .list(let kind, let isTight, _):
+            var children = CommonMark.Node.Children(child.inner, base: base)
             var items: [CommonMark.Block.List.Item] = []
-            items.reserveCapacity(children(nodes, inner, base: base))
-            var child = inner.lowerBound
-            while child < inner.upperBound {
-                let next = nodes[child - base].end(at: child, within: inner.upperBound)
-                if case .item = nodes[child - base] {
-                    items.append(.init(blocks: blocks(nodes, (child + 1)..<next, base: base)))
+            items.reserve(for: children, in: nodes)
+            while let item = children.next(in: nodes) {
+                if case .item = nodes.node(item, base: base) {
+                    items.append(.init(blocks: blocks(nodes, item.inner, base: base)))
                 } else {
-                    items.append(.init(blocks: blocks(nodes, child..<next, base: base)))
+                    items.append(.init(blocks: blocks(nodes, item.range, base: base)))
                 }
-                child = next
             }
             return .list(.init(kind: kind, isTight: isTight, items: items))
 
@@ -144,36 +139,33 @@ extension CommonMark.Document {
     }
 
     static func inlines(_ nodes: [CommonMark.Node], _ range: Range<Int>, base: Int) -> [CommonMark.Inline] {
+        var children = CommonMark.Node.Children(range, base: base)
         var result: [CommonMark.Inline] = []
-        result.reserveCapacity(children(nodes, range, base: base))
-        var index = range.lowerBound
-        while index < range.upperBound {
-            let end = nodes[index - base].end(at: index, within: range.upperBound)
-            if let inline = inline(nodes, index, end, base: base) {
+        result.reserve(for: children, in: nodes)
+        while let child = children.next(in: nodes) {
+            if let inline = inline(nodes, child, base: base) {
                 result.append(inline)
             }
-            index = end
         }
         return result
     }
 
-    static func inline(_ nodes: [CommonMark.Node], _ index: Int, _ end: Int, base: Int) -> CommonMark.Inline? {
-        let inner = (index + 1)..<end
-        switch nodes[index - base] {
+    static func inline(_ nodes: [CommonMark.Node], _ child: CommonMark.Node.Child, base: Int) -> CommonMark.Inline? {
+        switch nodes.node(child, base: base) {
         case .text(let text): return .text(text)
         case .span(let code): return .code(code)
         case .raw(let html): return .html(html)
         case .softBreak: return .softBreak
         case .lineBreak: return .lineBreak
         case .inline(let node): return .extension(node)
-        case .emphasis: return .emphasis(inlines(nodes, inner, base: base))
-        case .strong: return .strong(inlines(nodes, inner, base: base))
+        case .emphasis: return .emphasis(inlines(nodes, child.inner, base: base))
+        case .strong: return .strong(inlines(nodes, child.inner, base: base))
 
         case .link(let destination, let title, _):
-            return .link(.init(destination: destination, title: title, content: inlines(nodes, inner, base: base)))
+            return .link(.init(destination: destination, title: title, content: inlines(nodes, child.inner, base: base)))
 
         case .image(let source, let title, _):
-            return .image(.init(source: source, title: title, description: inlines(nodes, inner, base: base)))
+            return .image(.init(source: source, title: title, description: inlines(nodes, child.inner, base: base)))
 
         default:
             return nil
@@ -185,7 +177,7 @@ extension CommonMark.Document {
     public init(blocks: [CommonMark.Block]) {
         var output = CommonMark.Parser.Output()
         output.append(blocks: blocks)
-        self.init(output.array(from: 0))
+        self.init(output.nodes.array)
     }
 }
 
@@ -197,12 +189,13 @@ extension CommonMark.Document {
     }
 
     func lines(_ range: Range<Int>, into result: inout String) {
-        var index = range.lowerBound
-        while index < range.upperBound {
-            let end = nodes[index].end(at: index, within: range.upperBound)
-            switch nodes[index] {
+        var children = CommonMark.Node.Children(range)
+        while let child = children.next(in: nodes) {
+            switch nodes.node(child) {
             case .paragraph, .heading:
-                line((index + 1)..<end, into: &result)
+                guard hasContent(child.inner) else { break }
+                if !result.isEmpty { result.append("\n") }
+                visible(child.inner, into: &result)
 
             case .code(_, let text):
                 for line in text.split(separator: "\n") {
@@ -211,41 +204,29 @@ extension CommonMark.Document {
                 }
 
             case .quote, .list, .item:
-                lines((index + 1)..<end, into: &result)
+                lines(child.inner, into: &result)
 
             default:
                 break
             }
-            index = end
         }
     }
 
-    func line(_ range: Range<Int>, into result: inout String) {
-        let length = result.utf8.count
-        if length > 0 { result.append("\n") }
-        let start = result.utf8.count
-        visible(range, into: &result)
-        let content = result[result.utf8.index(result.startIndex, offsetBy: start)...]
-        if content.allSatisfy(\.isWhitespace) {
-            result.removeSubrange(result.utf8.index(result.startIndex, offsetBy: length)...)
+    func hasContent(_ range: Range<Int>) -> Bool {
+        var children = CommonMark.Node.Children(range)
+        while let child = children.next(in: nodes) {
+            if case .image = nodes.node(child) { continue }
+            if nodes.node(child).plainText?.allSatisfy(\.isWhitespace) == false || hasContent(child.inner) { return true }
         }
+        return false
     }
 
     func visible(_ range: Range<Int>, into result: inout String) {
-        var index = range.lowerBound
-        while index < range.upperBound {
-            switch nodes[index] {
-            case .text(let text), .span(let text), .raw(let text): result.append(text)
-            case .softBreak, .lineBreak: result.append(" ")
-            case .inline(let node): result.append(node.plainText)
-
-            case .image:
-                index = nodes[index].end(at: index, within: range.upperBound)
-                continue
-
-            default: break
-            }
-            index += 1
+        var children = CommonMark.Node.Children(range)
+        while let child = children.next(in: nodes) {
+            if case .image = nodes.node(child) { continue }
+            if let text = nodes.node(child).plainText { result.append(text) }
+            visible(child.inner, into: &result)
         }
     }
 }

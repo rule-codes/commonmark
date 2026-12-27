@@ -10,8 +10,8 @@ struct `CommonMark.Inline Tests` {
             .link(.init(destination: "/c", title: nil, content: [.text("c")])),
             .lineBreak,
             .image(.init(source: "/d", title: nil, description: [.emphasis([.text("d")])])),
-            .html("<i>"),
+            .html("<i>"), .extension(CommonMark.Extension.Struck(content: [.text("e")])),
         ]
-        #expect(inlines.plainText == "a bc d<i>")
+        #expect(inlines.plainText == "a bc d<i>e")
     }
 }

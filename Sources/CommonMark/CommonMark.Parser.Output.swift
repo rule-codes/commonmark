@@ -30,27 +30,30 @@ extension CommonMark.Parser.Output {
     }
 
     mutating func extend(_ index: Int, over last: Int) {
-        guard last < extents.count else { return }
-        extents[index].range = Self.range(extents[index].range, over: extents[last].range)
+        guard let last = range(at: last) else { return }
+        extents[index].range = Self.range(extents[index].range, over: last)
+    }
+
+    func range(at index: Int) -> Text::Text.Range? {
+        index >= 0 && index < extents.count ? extents[index].range : nil
     }
 
     static func range(_ range: Text::Text.Range, over last: Text::Text.Range) -> Text::Text.Range {
-        guard range.end < last.end else { return range }
-        return CommonMark.Parser.Origin.range(
+        CommonMark.Parser.Origin.range(
             CommonMark.Parser.Origin.offset(range.start),
-            CommonMark.Parser.Origin.offset(last.end)
+            max(CommonMark.Parser.Origin.offset(range.end), CommonMark.Parser.Origin.offset(last.end))
         )
     }
 
     mutating func truncate(to end: Int) {
         nodes.truncate(to: end)
-        if extents.count > end { extents.removeSubrange(end...) }
+        while extents.count > end { _ = extents.popLast() }
     }
 
     func array(from start: Int) -> [CommonMark.Node] {
         var result: [CommonMark.Node] = []
-        result.reserveCapacity(nodes.count - start)
-        for index in start..<nodes.count {
+        result.reserveCapacity(nodes.count &- start)
+        for index in CommonMark.Parser.Scan.range(start, nodes.count) {
             result.append(nodes[index])
         }
         return result

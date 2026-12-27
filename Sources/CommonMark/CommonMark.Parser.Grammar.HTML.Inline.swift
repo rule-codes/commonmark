@@ -15,9 +15,7 @@ extension CommonMark.Parser.Grammar.HTML.Inline {
     typealias Grammar = CommonMark.Parser.Grammar
 
     func parse(_ input: inout Input) throws(Failure) {
-        if input.starts(with: "</") {
-            return try Grammar.HTML.Closing().parse(&input)
-        }
+        if Grammar.HTML.Closing().attempt(&input) != nil { return }
         if input.take("<?") {
             return try Self.through("?>", &input)
         }

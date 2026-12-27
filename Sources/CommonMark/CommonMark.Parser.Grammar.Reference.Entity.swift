@@ -21,7 +21,7 @@ extension CommonMark.Parser.Grammar.Reference.Entity {
             let name = input.run(minimum: 1, maximum: 32, where: { Grammar.Scan.isAlphanumeric($0) }),
             input.take(.ascii.semicolon),
             let characters = WHATWG.HTML.NamedCharacterReference.characters(
-                named: CommonMark.Parser.Text.string(input.bytes.extracting(name.lowerBound..<(name.upperBound + 1)))
+                named: CommonMark.Parser.Text.string(Grammar.Scan.part(input.bytes, Grammar.Scan.range(name.lowerBound, name.upperBound &+ 1)))
             )
         else { throw .mismatch }
         return characters

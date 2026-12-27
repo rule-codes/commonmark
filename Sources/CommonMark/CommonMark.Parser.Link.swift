@@ -9,15 +9,15 @@ extension CommonMark.Parser.Link {
 
     static func spaces(_ bytes: Span<Byte>, from start: Int) -> Int {
         var index = start
-        while let byte = Scan.byte(bytes, index), Scan.isWhitespace(byte) { index += 1 }
+        while let byte = Scan.byte(bytes, index), Scan.isWhitespace(byte) { index &+= 1 }
         return index
     }
 
     static func spacesWithOneLineEnd(_ bytes: Span<Byte>, from start: Int) -> Int {
         var index = start
-        while Scan.isSpaceOrTab(Scan.byte(bytes, index)) { index += 1 }
-        if Scan.byte(bytes, index) == .ascii.lf { index += 1 }
-        while Scan.isSpaceOrTab(Scan.byte(bytes, index)) { index += 1 }
+        while Scan.isSpaceOrTab(Scan.byte(bytes, index)) { index &+= 1 }
+        if Scan.byte(bytes, index) == .ascii.lf { index &+= 1 }
+        while Scan.isSpaceOrTab(Scan.byte(bytes, index)) { index &+= 1 }
         return index
     }
 

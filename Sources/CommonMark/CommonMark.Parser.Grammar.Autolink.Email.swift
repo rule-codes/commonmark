@@ -28,16 +28,16 @@ extension CommonMark.Parser.Grammar.Autolink.Email {
     }
 
     func parse(_ input: inout Input) throws(Failure) -> Output {
-        guard input.take(.ascii.lessThanSign) else { throw .mismatch }
-        let start = input.index
-        guard input.run(minimum: 1, where: Self.local) != nil, input.take(.ascii.commercialAt) else { throw .mismatch }
+        guard input.take(.ascii.lessThanSign), case let start = input.index,
+            input.run(minimum: 1, where: Self.local) != nil, input.take(.ascii.commercialAt)
+        else { throw .mismatch }
         repeat {
             guard Grammar.Scan.isAlphanumeric(input.first),
                 let label = input.run(minimum: 1, maximum: 63, where: { Grammar.Scan.isAlphanumeric($0) || $0 == .ascii.hyphen }),
-                input.bytes[label.upperBound - 1] != .ascii.hyphen
+                Grammar.Scan.byte(input.bytes, label.upperBound &- 1) != .ascii.hyphen
             else { throw .mismatch }
         } while input.take(.ascii.period)
-        let address = start..<input.index
+        let address = input.range(from: start)
         guard input.take(.ascii.greaterThanSign) else { throw .mismatch }
         return address
     }

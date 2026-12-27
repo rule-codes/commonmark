@@ -1,6 +1,5 @@
 extension CommonMark.Parser.Piece {
     enum Kind {
-        case head
         case text(start: Int, end: Int)
         case string(String)
         case leaf(CommonMark.Node)

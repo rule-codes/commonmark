@@ -23,7 +23,7 @@ extension CommonMark.Parser.Grammar.Reference.Numeric {
                 Grammar.decimal(&input, maximum: 7)
             }
         guard let value, input.take(.ascii.semicolon) else { throw .mismatch }
-        let scalar: Unicode.Scalar = if value != 0, let valid = Unicode.Scalar(UInt32(value)) { valid } else { "\u{FFFD}" }
+        let scalar: Unicode.Scalar = if value != 0, let valid = Unicode.Scalar(UInt32(clamping: value)) { valid } else { "\u{FFFD}" }
         return String(Character(scalar))
     }
 }

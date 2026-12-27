@@ -14,55 +14,53 @@ extension CommonMark.Parser.Grammar {
 }
 
 extension CommonMark.Parser.Grammar.Input {
-    var first: Byte? { index < bytes.count ? bytes[index] : nil }
+    var first: Byte? { CommonMark.Parser.Scan.byte(bytes, index) }
 
-    var second: Byte? { index + 1 < bytes.count ? bytes[index + 1] : nil }
+    var second: Byte? { CommonMark.Parser.Scan.byte(bytes, index &+ 1) }
 
     var isEmpty: Bool { index >= bytes.count }
 
     var isLineEnd: Bool { CommonMark.Parser.Scan.isLineEnd(first) }
 
     mutating func advance(by count: Int = 1) {
-        index = min(index + count, bytes.count)
+        index = min(index &+ count, bytes.count)
     }
 
     mutating func take(_ byte: Byte) -> Bool {
         guard first == byte else { return false }
-        index += 1
+        index &+= 1
         return true
     }
 
     mutating func take(where predicate: (Byte) -> Bool) -> Byte? {
         guard let byte = first, predicate(byte) else { return nil }
-        index += 1
+        index &+= 1
         return byte
     }
 
+    func range(from start: Int) -> Range<Int> {
+        CommonMark.Parser.Scan.range(start, index)
+    }
+
     func starts(with literal: StaticString) -> Bool {
-        let count = literal.utf8CodeUnitCount
-        guard index + count <= bytes.count else { return false }
-        let start = unsafe literal.utf8Start
-        for offset in 0..<count where unsafe start[offset] != bytes[index + offset].bitPattern {
-            return false
-        }
-        return true
+        CommonMark.Parser.Scan.holds(bytes, literal, at: index, ignoringCase: false)
     }
 
     mutating func take(_ literal: StaticString) -> Bool {
         guard starts(with: literal) else { return false }
-        index += literal.utf8CodeUnitCount
+        index &+= literal.utf8CodeUnitCount
         return true
     }
 
     mutating func run(minimum: Int, maximum: Int = .max, where predicate: (Byte) -> Bool) -> Range<Int>? {
         let start = index
         var end = index
-        while end < bytes.count, end - start < maximum, predicate(bytes[end]) {
-            end += 1
+        while end &- start < maximum, let byte = CommonMark.Parser.Scan.byte(bytes, end), predicate(byte) {
+            end &+= 1
         }
-        guard end - start >= minimum else { return nil }
+        guard end &- start >= minimum else { return nil }
         index = end
-        return start..<end
+        return range(from: start)
     }
 
     mutating func skip(through literal: StaticString) -> Bool {
@@ -72,14 +70,14 @@ extension CommonMark.Parser.Grammar.Input {
                 index = probe.index
                 return true
             }
-            probe.index += 1
+            probe.index &+= 1
         }
         return false
     }
 
     mutating func spacesOrTabs() {
         while CommonMark.Parser.Scan.isSpaceOrTab(first) {
-            index += 1
+            index &+= 1
         }
     }
 }

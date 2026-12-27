@@ -22,9 +22,9 @@ extension CommonMark.Parser.Grammar.Link.Label {
             if byte == .ascii.backslash, Grammar.Scan.isPunctuation(input.first) {
                 input.advance()
             }
-            guard input.index - start <= 999 else { throw .mismatch }
+            guard input.index &- start <= 999 else { throw .mismatch }
         }
-        let raw = start..<input.index
+        let raw = input.range(from: start)
         guard input.take(.ascii.rightSquareBracket) else { throw .mismatch }
         return raw
     }

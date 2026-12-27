@@ -33,20 +33,21 @@ extension CommonMark.Parser {
             var output = Output()
             blocks.emit(source, into: &output)
             return CommonMark.Document(
-                output.nodes.array,
+                nodes: output.nodes.array,
                 extents: output.extents,
                 lines: Text::Text.Line.Map(validatingLineStarts: blocks.lineStarts)
             )
         }
     }
 
-    public func extent(of part: Range<Int>, of text: CommonMark.Extent, in source: String) -> CommonMark.Extent {
+    public func extent(of part: Range<Int>, of text: CommonMark.Extent, in source: String) -> CommonMark.Extent? {
         source.utf8.span.bytes { source in
             let base = Origin.offset(text.range.start)
-            let bytes = source.extracting(base..<Origin.offset(text.range.end))
-            var inlines = Inlines(bytes, parser: self, references: References(), origin: nil)
-            let part = inlines.source(of: part)
-            return CommonMark.Extent(Origin.range(base + part.lowerBound, base + part.upperBound))
+            let end = Origin.offset(text.range.end)
+            guard base >= 0, base <= end, end <= source.count else { return nil }
+            var inlines = Inlines(Scan.part(source, Scan.range(base, end)), parser: self, references: References(), origin: nil)
+            guard let part = inlines.source(of: part, trimmed: end &- base &- inlines.bytes.count) else { return nil }
+            return CommonMark.Extent(Origin.range(base &+ part.lowerBound, base &+ part.upperBound))
         }
     }
 }

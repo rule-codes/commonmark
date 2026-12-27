@@ -95,4 +95,117 @@ struct `CommonMark.Extension Tests` {
         #expect(blocks == [.paragraph([.text("a "), .extension(struck), .text(" d")])])
         #expect(CommonMark.Document(blocks: blocks).plainText == "a b c d")
     }
+
+    @Test
+    func `a delimiter pairs at least one character and at most what both runs hold`() {
+        func inlines(_ markdown: String, pairing count: Cardinal?) -> [CommonMark.Block] {
+            var parser = CommonMark.Parser()
+            parser.delimiters = [CommonMark.Extension.Pair(count: count)]
+            return CommonMark.Document(parser.parse(markdown)).blocks
+        }
+        let struck = CommonMark.Extension.Struck(content: [.text("a")])
+        #expect(inlines("~~a~~", pairing: 2) == [.paragraph([.extension(struck)])])
+        #expect(inlines("~~a~~~", pairing: 2) == [.paragraph([.extension(struck), .text("~")])])
+        #expect(inlines("~~a~~", pairing: nil) == [Self.paragraph("~~a~~")])
+        #expect(inlines("~~a~~", pairing: Cardinal.zero) == [Self.paragraph("~~a~~")])
+        #expect(inlines("~~a~~", pairing: 3) == [Self.paragraph("~~a~~")])
+        #expect(inlines("b ~~~a~~", pairing: 3) == [Self.paragraph("b ~~~a~~")])
+        #expect(inlines("~~a~~", pairing: Cardinal(UInt.max)) == [Self.paragraph("~~a~~")])
+    }
+
+    static func inlines(_ bytes: [Byte]) -> [CommonMark.Inline] {
+        var parser = CommonMark.Parser()
+        parser.starts = [CommonMark.Extension.Reading(passages: [bytes])]
+        guard case .paragraph(let content) = CommonMark.Document(parser.parse("@")).blocks.first else { return [] }
+        return content
+    }
+
+    @Test
+    func `a passage may indent its lines and hold blank ones`() {
+        #expect(Self.inlines([Byte](utf8: "a\\\n b")) == [.text("a"), .lineBreak, .text("b")])
+        #expect(Self.inlines([Byte](utf8: "<a\n b>")) == [.html("<a\n b>")])
+        #expect(Self.inlines([Byte](utf8: "<a\n\nb>")) == [.text("<a"), .softBreak, .softBreak, .text("b>")])
+        #expect(Self.inlines([Byte](utf8: " \n")).isEmpty)
+    }
+
+    @Test
+    func `a passage may cut a character`() {
+        #expect(Self.inlines([.ascii.asterisk, Byte(bitPattern: 0xF0), Byte(bitPattern: 0x9F)]) == [.text("*\u{FFFD}")])
+        #expect(Self.inlines([Byte(bitPattern: 0x9F), .ascii.asterisk]) == [.text("\u{FFFD}*")])
+    }
+
+    @Test
+    func `a delimiter leaves the runs it does not accept`() {
+        var parser = CommonMark.Parser()
+        parser.delimiters = [CommonMark.Extension.Strike()]
+        #expect(CommonMark.Document(parser.parse("~a~")).blocks == [Self.paragraph("~a~")])
+    }
+
+    @Test
+    func `a closing byte ends the block and all that is open in it, but not in code or HTML`() {
+        let start = Fixture(mark: .ascii.commercialAt, content: .blocks(closing: .ascii.rightCurlyBracket))
+        #expect(
+            CommonMark.Extension.blocks("@\n[a]: /b\n  }\n[a]", start)
+                == [.extension(Box()), .paragraph([.link(.init(destination: "/b", title: nil, content: [.text("a")]))])]
+        )
+        #expect(
+            CommonMark.Extension.blocks("@\n```\n}\n```\n}\n", start)
+                == [.extension(Box(blocks: [.code(.init(info: nil, text: "}\n"))]))]
+        )
+        #expect(CommonMark.Extension.blocks("@\n<!--\n}\n-->\n}\n", start) == [.extension(Box(blocks: [.html("<!--\n}\n-->")]))])
+    }
+
+    @Test
+    func `the rest of the line that opens blocks is their first line`() {
+        let start = Fixture(mark: .ascii.commercialAt, content: .blocks(closing: .ascii.rightCurlyBracket), length: 1)
+        let list = CommonMark.Block.list(.init(kind: .bullet, isTight: true, items: [.init(blocks: [Self.paragraph("a")])]))
+        #expect(CommonMark.Extension.blocks("@ - a\n}\n", start) == [.extension(Box(blocks: [list]))])
+    }
+
+    @Test
+    func `a start that takes a line leaves the definitions and the blocks before it`() {
+        let start = Fixture(mark: .ascii.commercialAt, content: .none, length: 1, paragraph: .taken)
+        #expect(CommonMark.Extension.blocks("***\n[a]: /b\nc\n@ > d\n", start) == [.thematicBreak, .extension(Box(paragraph: "c")), Self.paragraph("> d")])
+        #expect(
+            CommonMark.Extension.blocks("***\na\nb\n@\n", start)
+                == [.thematicBreak, Self.paragraph("a"), .extension(Box(paragraph: "b"))]
+        )
+    }
+
+    @Test
+    func `a start that takes a line keeps it from being a heading or a break`() {
+        let start = Fixture(mark: .ascii.hyphen, content: .none, paragraph: .taken)
+        #expect(CommonMark.Extension.blocks("a\n---\n", start) == [.extension(Box(paragraph: "a"))])
+        let stars = Fixture(mark: .ascii.asterisk, content: .none, paragraph: .taken)
+        #expect(CommonMark.Extension.blocks("a\n***\n", stars) == [.extension(Box(paragraph: "a"))])
+    }
+
+    @Test
+    func `a start is asked in a list`() {
+        let start = Fixture(mark: .ascii.commercialAt, content: .none, places: { $0 == .list })
+        let list = CommonMark.Block.list(.init(kind: .bullet, isTight: true, items: [.init(blocks: [Self.paragraph("a")])]))
+        #expect(CommonMark.Extension.blocks("- a\n\n@", start) == [list, .extension(Box())])
+    }
+
+    @Test
+    func `the paragraph a start sees has a place only in a located document`() {
+        var parser = CommonMark.Parser()
+        parser.starts = [Fixture(mark: .ascii.commercialAt, content: .none, notesPlace: true)]
+        func place(_ nodes: [CommonMark.Node]) -> Range<Int>? {
+            nodes.lazy.compactMap { node in
+                if case .block(let box as Box) = node { box } else { nil }
+            }.first?.place
+        }
+        #expect(place(parser.located("a\nbc\n@").nodes) == 2..<4)
+        #expect(place(parser.located("a\r\nbc\r\n@").nodes) == 3..<5)
+        #expect(place(parser.parse("a\nbc\n@")) == nil)
+        #expect(place(parser.parse("a\r\nbc\r\n@")) == nil)
+    }
+
+    @Test
+    func `nodes an extension gives no extents for lie at its own`() {
+        var parser = CommonMark.Parser()
+        parser.starts = [CommonMark.Extension.Reading(passages: [[Byte](utf8: "*a*")])]
+        #expect(CommonMark.Document.texts("@b", parser) == ["@b", "@b", "@b"])
+    }
 }

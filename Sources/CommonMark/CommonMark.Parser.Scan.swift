@@ -57,82 +57,73 @@ extension CommonMark.Parser.Scan {
         index >= 0 && index < bytes.count ? bytes[index] : nil
     }
 
+    static func range(_ lower: Int, _ upper: Int) -> Range<Int> {
+        upper > lower ? lower..<upper : lower..<lower
+    }
+
+    static func part(_ bytes: Span<Byte>, _ range: Range<Int>) -> Span<Byte> {
+        bytes.extracting(range)
+    }
+
     static func lowercased(_ byte: Byte) -> Byte {
         code(byte)?.lowercased().byte ?? byte
     }
 
-    static func hasContent(_ bytes: Span<Byte>, _ range: Range<Int>) -> Bool {
-        for index in range where !isWhitespace(bytes[index]) {
+    static func contains(_ bytes: Span<Byte>, where predicate: (Byte) -> Bool) -> Bool {
+        for index in bytes.indices where predicate(bytes[index]) {
             return true
         }
         return false
     }
 
-    static func equals(_ bytes: Span<Byte>, _ range: Range<Int>, ignoringCase name: StaticString) -> Bool {
-        let count = name.utf8CodeUnitCount
-        guard range.count == count else { return false }
-        let start = unsafe name.utf8Start
-        for offset in 0..<count where unsafe start[offset] != lowercased(bytes[range.lowerBound + offset]).bitPattern {
-            return false
-        }
-        return true
-    }
-
-    static func contains(_ bytes: Span<Byte>, _ range: Range<Int>, _ terminator: StaticString, ignoringCase: Bool) -> Bool {
-        let count = terminator.utf8CodeUnitCount
-        let start = unsafe terminator.utf8Start
-        var index = range.lowerBound
-        while index + count <= range.upperBound {
-            var matched = true
-            for offset in 0..<count {
-                let byte = ignoringCase ? lowercased(bytes[index + offset]) : bytes[index + offset]
-                if unsafe start[offset] != byte.bitPattern {
-                    matched = false
-                    break
-                }
-            }
-            if matched { return true }
-            index += 1
+    static func hasContent(_ bytes: Span<Byte>, _ range: Range<Int>) -> Bool {
+        for index in range {
+            if let byte = byte(bytes, index), !isWhitespace(byte) { return true }
         }
         return false
     }
 
-    static func trailingBlankLinesStart(_ bytes: Span<Byte>, _ range: Range<Int>) -> Int {
-        var index = range.upperBound - 1
-        while index >= range.lowerBound {
-            let byte = bytes[index]
-            if !isSpaceOrTab(byte), byte != .ascii.lf, byte != .ascii.cr { break }
-            index -= 1
+    static func equals(_ bytes: Span<Byte>, _ range: Range<Int>, ignoringCase name: StaticString) -> Bool {
+        range.count == name.utf8CodeUnitCount && holds(bytes, name, at: range.lowerBound, ignoringCase: true)
+    }
+
+    static func holds(_ bytes: Span<Byte>, _ literal: StaticString, at start: Int, ignoringCase: Bool) -> Bool {
+        let count = literal.utf8CodeUnitCount
+        let units = unsafe literal.utf8Start
+        var offset = 0
+        while offset < count {
+            guard let byte = byte(bytes, start &+ offset),
+                unsafe units[offset] == (ignoringCase ? lowercased(byte) : byte).bitPattern
+            else { return false }
+            offset &+= 1
         }
-        if index < range.lowerBound {
-            return range.lowerBound
-        }
-        while index < range.upperBound {
-            if bytes[index] == .ascii.lf || bytes[index] == .ascii.cr {
-                return index
-            }
-            index += 1
-        }
-        return range.upperBound
+        return true
+    }
+
+    static func contains(_ bytes: Span<Byte>, _ terminator: StaticString, ignoringCase: Bool) -> Bool {
+        bytes.indices.contains { holds(bytes, terminator, at: $0, ignoringCase: ignoringCase) }
+    }
+
+    static func trailingBlankLinesStart(_ bytes: Span<Byte>) -> Int {
+        var end = bytes.count
+        while let byte = byte(bytes, end &- 1), isSpaceOrTab(byte) || isLineEnd(byte) { end &-= 1 }
+        while !isLineEnd(byte(bytes, end)) { end &+= 1 }
+        return end
     }
 }
 
 extension CommonMark.Parser.Scan {
-    static func headingEnd(_ bytes: Span<Byte>, from offset: Int) -> Int {
-        var end = bytes.count
-        while end > offset, isWhitespace(bytes[end - 1]) { end -= 1 }
-        var index = end - 1
-        while index >= offset, bytes[index] == .ascii.numberSign { index -= 1 }
-        if index != end - 1 {
-            if index < offset {
-                return offset
-            }
-            if isSpaceOrTab(bytes[index]) {
-                end = index
-                while end > offset, isWhitespace(bytes[end - 1]) { end -= 1 }
-            }
-        }
+    static func trimmedEnd(_ bytes: Span<Byte>, from start: Int, to end: Int) -> Int {
+        var end = end
+        while end > start, let byte = byte(bytes, end &- 1), isWhitespace(byte) { end &-= 1 }
         return end
+    }
+
+    static func headingEnd(_ bytes: Span<Byte>, from offset: Int) -> Int {
+        let end = trimmedEnd(bytes, from: offset, to: bytes.count)
+        var index = end
+        while index > offset, byte(bytes, index &- 1) == .ascii.numberSign { index &-= 1 }
+        return isSpaceOrTab(byte(bytes, index &- 1)) ? trimmedEnd(bytes, from: offset, to: index) : end
     }
 
     static func listsMatch(_ list: CommonMark.Parser.Node.Marker, _ item: CommonMark.Parser.Node.Marker) -> Bool {

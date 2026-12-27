@@ -22,11 +22,11 @@ extension CommonMark.Parser.Grammar.Heading {
         let level = hashes.count
         switch input.first {
         case nil, .ascii.lf:
-            return (level, level + 1)
+            return (level, level &+ 1)
 
         case .ascii.space, .ascii.tab:
             input.spacesOrTabs()
-            return (level, input.index - start)
+            return (level, input.index &- start)
 
         default:
             throw .mismatch

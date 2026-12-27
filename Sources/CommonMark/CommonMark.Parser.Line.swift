@@ -25,15 +25,13 @@ extension CommonMark.Parser.Line {
 
     var isIndented: Bool { position.indent >= 4 }
 
-    var partiallyConsumedTab: Bool { position.partiallyConsumedTab }
-
     var content: Span<Byte> {
         @_lifetime(copy self)
-        get { bytes.extracting(min(position.nextNonspace, bytes.count)..<bytes.count) }
+        get { CommonMark.Parser.Scan.part(bytes, CommonMark.Parser.Scan.range(min(position.nextNonspace, bytes.count), bytes.count)) }
     }
 
     func byte(at index: Int) -> Byte? {
-        index >= 0 && index < bytes.count ? bytes[index] : nil
+        CommonMark.Parser.Scan.byte(bytes, index)
     }
 
     mutating func advance(by count: Int, columns: Bool) {
@@ -41,16 +39,16 @@ extension CommonMark.Parser.Line {
     }
 
     mutating func advanceToNextNonspace() {
-        position.advance(by: position.nextNonspace - position.offset, columns: false, in: bytes)
+        position.advance(by: position.nextNonspace &- position.offset, columns: false, in: bytes)
     }
 
     mutating func findNextNonspace() {
         position.findNextNonspace(in: bytes)
     }
 
-    mutating func restore(offset: Int, column: Int, partiallyConsumedTab: Bool) {
+    mutating func restore(offset: Int, column: Int) {
         position.offset = offset
         position.column = column
-        position.partiallyConsumedTab = partiallyConsumedTab
+        position.partiallyConsumedTab = false
     }
 }

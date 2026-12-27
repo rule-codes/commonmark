@@ -9,10 +9,8 @@ extension CommonMark.Parser.Text {
         for index in bytes.indices where bytes[index] == .ascii.nul {
             return replacing(bytes)
         }
-        return bytes.withUnsafeBufferPointer { buffer in
-            unsafe buffer.withMemoryRebound(to: UInt8.self) { units in
-                unsafe String(decoding: units, as: UTF8.self)
-            }
+        return bytes.withUnsafeBytes { buffer in
+            unsafe String(decoding: buffer, as: UTF8.self)
         }
     }
 
@@ -21,9 +19,7 @@ extension CommonMark.Parser.Text {
         result.reserveCapacity(bytes.count + 2)
         for index in bytes.indices {
             if bytes[index] == .ascii.nul {
-                result.append(Byte(bitPattern: 0xEF))
-                result.append(Byte(bitPattern: 0xBF))
-                result.append(Byte(bitPattern: 0xBD))
+                append("\u{FFFD}", to: &result)
             } else {
                 result.append(bytes[index])
             }
@@ -40,18 +36,10 @@ extension CommonMark.Parser.Text {
 
 extension CommonMark.Parser.Text {
     static func trimmed(_ string: String) -> String {
-        let utf8 = string.utf8
-        var start = utf8.startIndex
-        var end = utf8.endIndex
-        while start < end, CommonMark.Parser.Scan.isWhitespace(Byte(bitPattern: utf8[start])) {
-            start = utf8.index(after: start)
-        }
-        while end > start, CommonMark.Parser.Scan.isWhitespace(Byte(bitPattern: utf8[utf8.index(before: end)])) {
-            end = utf8.index(before: end)
-        }
-        if start == utf8.startIndex, end == utf8.endIndex {
-            return string
-        }
-        return String(string[start..<end])
+        let isWhitespace = { (unit: UInt8) in CommonMark.Parser.Scan.isWhitespace(Byte(bitPattern: unit)) }
+        var text = Substring(string).utf8
+        while text.first.map(isWhitespace) == true { text = text.dropFirst() }
+        while text.last.map(isWhitespace) == true { text = text.dropLast() }
+        return String(Substring(text))
     }
 }

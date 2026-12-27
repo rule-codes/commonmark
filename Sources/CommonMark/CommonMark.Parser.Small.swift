@@ -18,7 +18,7 @@ extension CommonMark.Parser.Small {
 
     var last: Element? {
         let end = count
-        return end == 0 ? nil : self[end - 1]
+        return end == 0 ? nil : self[end &- 1]
     }
 
     subscript(index: Int) -> Element {
@@ -38,30 +38,21 @@ extension CommonMark.Parser.Small {
             return
         }
         if stored < inline.count {
-            inline[stored] = element
-            stored += 1
+            stored &+= 1
+            self[stored &- 1] = element
             return
         }
         heap.reserveCapacity(2 * inline.count + 1)
-        for index in 0..<stored {
-            heap.append(inline[index])
+        for index in indices {
+            heap.append(self[index])
         }
         heap.append(element)
         isSpilled = true
     }
 
-    @discardableResult
-    mutating func removeLast() -> Element {
-        if isSpilled {
-            return heap.removeLast()
-        }
-        stored -= 1
-        return inline[stored]
-    }
-
     mutating func truncate(to end: Int) {
         if isSpilled {
-            heap.removeSubrange(end...)
+            while heap.count > end { _ = heap.popLast() }
         } else {
             stored = end
         }
@@ -73,15 +64,13 @@ extension CommonMark.Parser.Small {
         }
         var result: [Element] = []
         result.reserveCapacity(stored)
-        for index in 0..<stored {
-            result.append(inline[index])
+        for index in indices {
+            result.append(self[index])
         }
         return result
     }
 }
 
 extension CommonMark.Parser.Small {
-    var endIndex: Int { count }
-
-    var indices: Range<Int> { 0..<count }
+    var indices: Range<Int> { CommonMark.Parser.Scan.range(0, count) }
 }

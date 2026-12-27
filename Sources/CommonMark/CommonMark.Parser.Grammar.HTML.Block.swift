@@ -59,9 +59,7 @@ extension CommonMark.Parser.Grammar.HTML.Block {
         }
         guard !interruptsParagraph else { throw .mismatch }
         var tag = start
-        if input.first == .ascii.slash {
-            try Grammar.HTML.Closing().parse(&tag)
-        } else {
+        if Grammar.HTML.Closing().attempt(&tag) == nil {
             var probe = input
             guard let name = Grammar.HTML.Name().attempt(&probe), !Self.named(Self.raw, input.bytes, name) else { throw .mismatch }
             try Grammar.HTML.Open().parse(&tag)

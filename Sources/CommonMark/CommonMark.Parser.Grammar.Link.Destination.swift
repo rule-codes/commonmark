@@ -26,7 +26,7 @@ extension CommonMark.Parser.Grammar.Link.Destination {
         while let byte = input.first {
             switch byte {
             case .ascii.greaterThanSign:
-                let raw = start..<input.index
+                let raw = input.range(from: start)
                 input.advance()
                 return raw
 
@@ -50,12 +50,12 @@ extension CommonMark.Parser.Grammar.Link.Destination {
             if byte == .ascii.backslash, Grammar.Scan.isPunctuation(input.second) {
                 input.advance(by: 2)
             } else if byte == .ascii.leftParenthesis {
-                depth += 1
+                depth &+= 1
                 input.advance()
                 guard depth <= 32 else { throw .mismatch }
             } else if byte == .ascii.rightParenthesis {
                 if depth == 0 { break }
-                depth -= 1
+                depth &-= 1
                 input.advance()
             } else if Grammar.Scan.isControlOrSpace(byte) {
                 guard input.index != start else { throw .mismatch }
@@ -65,6 +65,6 @@ extension CommonMark.Parser.Grammar.Link.Destination {
             }
         }
         guard depth == 0 else { throw .mismatch }
-        return start..<input.index
+        return input.range(from: start)
     }
 }

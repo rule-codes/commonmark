@@ -37,8 +37,17 @@ extension CommonMark.Node {
     }
 
     func end(at index: Int, within upper: Int) -> Int {
-        guard let end else { return index + 1 }
-        return min(max(end, index + 1), upper)
+        guard let end else { return index &+ 1 }
+        return min(max(end, index &+ 1), upper)
+    }
+
+    var plainText: String? {
+        switch self {
+        case .text(let text), .span(let text), .raw(let text): text
+        case .softBreak, .lineBreak: " "
+        case .inline(let node): node.plainText
+        default: nil
+        }
     }
 
     func closed(at end: Int) -> Self {

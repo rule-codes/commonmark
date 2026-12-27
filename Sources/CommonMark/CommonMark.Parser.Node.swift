@@ -47,14 +47,10 @@ extension CommonMark.Parser.Node {
     }
 
     func canContain(_ child: Kind) -> Bool {
-        if case .item = child {
-            if case .list = kind { return true }
-            return false
-        }
-        switch kind {
-        case .document, .quote, .item: return true
-        case .extension(let block): return block.content.closing != nil
-        default: return false
+        switch (kind, child) {
+        case (.document, _), (.quote, _), (.item, _), (.list, .item): true
+        case (.extension(let block), _): block.content.closing != nil
+        default: false
         }
     }
 }

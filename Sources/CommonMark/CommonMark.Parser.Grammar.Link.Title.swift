@@ -26,7 +26,7 @@ extension CommonMark.Parser.Grammar.Link.Title {
             if byte == .ascii.backslash, Grammar.Scan.isPunctuation(input.second) {
                 input.advance(by: 2)
             } else if byte == close {
-                let raw = start..<input.index
+                let raw = input.range(from: start)
                 input.advance()
                 return raw
             } else if open == .ascii.leftParenthesis, byte == .ascii.leftParenthesis {

@@ -29,7 +29,7 @@ extension CommonMark.Parser.References {
             Scan.hasContent(bytes, label.output),
             Scan.byte(bytes, label.end) == .ascii.colon
         else { return nil }
-        var index = Link.spacesWithOneLineEnd(bytes, from: label.end + 1)
+        var index = Link.spacesWithOneLineEnd(bytes, from: label.end &+ 1)
         guard let destination = CommonMark.Parser.Grammar.Link.Destination().match(bytes, at: index) else { return nil }
         if destination.output.isEmpty, Scan.byte(bytes, index) != .ascii.lessThanSign { return nil }
         index = destination.end
@@ -48,13 +48,13 @@ extension CommonMark.Parser.References {
             end = lineEnd(bytes, from: beforeTitle)
         }
         guard let end else { return nil }
-        if let key = Link.normalized(bytes.extracting(label.output)), definitions[key] == nil {
+        if let key = Link.normalized(Scan.part(bytes, label.output)), definitions[key] == nil {
             var text: String?
             if let title {
-                text = CommonMark.Parser.Escape.unescape(bytes.extracting(title))
+                text = CommonMark.Parser.Escape.unescape(Scan.part(bytes, title))
             }
             definitions[key] = Definition(
-                destination: CommonMark.Parser.Escape.unescape(bytes.extracting(destination.output)),
+                destination: CommonMark.Parser.Escape.unescape(Scan.part(bytes, destination.output)),
                 title: text
             )
         }
@@ -63,9 +63,8 @@ extension CommonMark.Parser.References {
 
     func lineEnd(_ bytes: Span<Byte>, from start: Int) -> Int? {
         var index = start
-        while Scan.isSpaceOrTab(Scan.byte(bytes, index)) { index += 1 }
-        if index >= bytes.count { return index }
-        if bytes[index] == .ascii.lf { return index + 1 }
-        return nil
+        while Scan.isSpaceOrTab(Scan.byte(bytes, index)) { index &+= 1 }
+        guard let byte = Scan.byte(bytes, index) else { return index }
+        return byte == .ascii.lf ? index &+ 1 : nil
     }
 }

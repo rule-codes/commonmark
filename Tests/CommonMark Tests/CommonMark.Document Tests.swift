@@ -1,6 +1,7 @@
 import Cardinal
 import CommonMark
 import Testing
+import Text
 
 extension CommonMark.Document {
     @Suite
@@ -16,6 +17,17 @@ extension CommonMark.Document {
                     .html("<div>raw</div>"),
                 ])
                 #expect(document.plainText == "one two\nlet a = 1\nlet b = 2")
+            }
+
+            @Test
+            func `reads the text in its containers and leaves out images and blank paragraphs`() {
+                let document = CommonMark.Document(blocks: [
+                    .quote([.paragraph([.text("a"), .image(.init(source: "/b", title: nil, description: [.text("c")])), .emphasis([.text("d")])])]),
+                    .paragraph([.softBreak, .strong([.text(" ")])]),
+                    .paragraph([.image(.init(source: "/e", title: nil, description: [.text("f")]))]),
+                    .list(.init(kind: .bullet, isTight: true, items: [.init(blocks: [.paragraph([.strong([.text("g")])])])])),
+                ])
+                #expect(document.plainText == "ad\ng")
             }
 
             @Test
@@ -37,6 +49,24 @@ extension CommonMark.Document {
 
         @Suite
         struct `Edge Case` {
+            @Test
+            func `takes one extent for each node, or none`() throws {
+                let located = CommonMark.Parser().located("*a*")
+                let whole = try #require(CommonMark.Document(located.nodes, extents: located.extents, lines: located.lines))
+                #expect(whole.extents == located.extents)
+                #expect(whole.lines?.count == 1)
+                #expect(CommonMark.Document(located.nodes, extents: [])?.extents.isEmpty == true)
+                #expect(CommonMark.Document(located.nodes, extents: Array(located.extents.dropLast())) == nil)
+                #expect(CommonMark.Document([], extents: located.extents) == nil)
+            }
+
+            @Test(arguments: [Int.min, -1, 0, 1, 2, 9, Int.max])
+            func `reads a node whose end is outside the document`(_ end: Int) {
+                let nodes: [CommonMark.Node] = [.paragraph(end: end), .text("a")]
+                let blocks: [CommonMark.Block] = end > 1 ? [.paragraph([.text("a")])] : [.paragraph([])]
+                #expect(CommonMark.Document(nodes).blocks == blocks)
+            }
+
             @Test
             func `starts an HTML block at a block tag that closes itself`() {
                 let document = CommonMark.Document(CommonMark.Parser().parse("<div/>\n*a*\n"))

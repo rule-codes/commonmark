@@ -21,8 +21,8 @@ extension CommonMark.Parser.Grammar.Break {
             input.first == nil || input.first == .ascii.lf
         else { throw .mismatch }
         var marks = 0
-        for index in line where input.bytes[index] == character {
-            marks += 1
+        for index in line where Grammar.Scan.byte(input.bytes, index) == character {
+            marks &+= 1
         }
         guard marks >= 3 else { throw .mismatch }
     }

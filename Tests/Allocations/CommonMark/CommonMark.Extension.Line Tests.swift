@@ -21,5 +21,12 @@
                 Benchmark.consume(CommonMark.Extension.Line(Self.bytes.span, at: .zero).range(of: 0..<1))
             }
         }
+
+        @Test
+        func `CommonMark.Extension.Line.part(_:) makes no allocation`() {
+            Self.record("CommonMark.Extension.Line.part(_:)", expected: 0) {
+                Benchmark.consume(CommonMark.Extension.Line(Self.bytes.span, at: .zero).part(0..<1)?.bytes.count)
+            }
+        }
     }
 #endif

@@ -18,14 +18,14 @@ extension CommonMark.HTML {
 
 extension CommonMark.HTML.Fragment: Swift.Collection {
     public func index(after index: Int) -> Int {
-        if case .element(_, let end) = nodes[index] { return end }
-        return index + 1
+        guard case .element(_, let end) = node(at: index) else { return index &+ 1 }
+        return Swift::min(Swift::max(end, index &+ 1), endIndex)
     }
 
     public subscript(position: Int) -> Item {
-        switch nodes[position] {
-        case .element(let element, let end):
-            .element(element, Self(nodes, range: position + 1..<end))
+        switch node(at: position) {
+        case .element(let element, _):
+            .element(element, Self(nodes, range: CommonMark.Parser.Scan.range(position &+ 1, index(after: position))))
 
         case .text(let text):
             .text(text)
@@ -39,5 +39,9 @@ extension CommonMark.HTML.Fragment: Swift.Collection {
         case .inline(let node):
             .inline(node)
         }
+    }
+
+    func node(at index: Int) -> CommonMark.HTML.Node {
+        nodes[index]
     }
 }

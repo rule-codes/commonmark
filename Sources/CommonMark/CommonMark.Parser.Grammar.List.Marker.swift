@@ -35,6 +35,6 @@ extension CommonMark.Parser.Grammar.List.Marker {
             rest.spacesOrTabs()
             guard !rest.isLineEnd else { throw .mismatch }
         }
-        return (input.index - start, marker)
+        return (input.index &- start, marker)
     }
 }
