@@ -14,6 +14,14 @@ extension CommonMark.Parser.Text {
         }
     }
 
+    static func count(_ bytes: Span<Byte>) -> Int {
+        var count = bytes.count
+        for index in bytes.indices where bytes[index] == .ascii.nul {
+            count &+= "\u{FFFD}".utf8.count &- 1
+        }
+        return count
+    }
+
     static func replacing(_ bytes: Span<Byte>) -> String {
         var result: [Byte] = []
         result.reserveCapacity(bytes.count + 2)

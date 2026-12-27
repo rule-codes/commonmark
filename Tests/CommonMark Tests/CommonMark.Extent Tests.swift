@@ -209,6 +209,69 @@ struct `CommonMark.Extent Tests` {
         #expect(part(0..<6) == nil)
     }
 
+    @Test(arguments: [
+        ("> Tip: é", 2..<9, 5..<7, 7..<9),
+        ("> éTip: A", 2..<10, 7..<8, 9..<10),
+    ])
+    func `a part behind a character of several bytes has its own place`(
+        source: String,
+        whole: Range<Int>,
+        part: Range<Int>,
+        expected: Range<Int>
+    ) throws {
+        let parser = CommonMark.Parser()
+        let text = try #require(parser.located(source).extents.last)
+        #expect(text.offsets == whole)
+        #expect(parser.extent(of: part, of: text, in: source)?.offsets == expected)
+    }
+
+    @Test(arguments: ["é", "€", "😀"])
+    func `a part is found with a character of several bytes before, inside and after it`(character: String) throws {
+        let source = "> \(character)a\(character)b\(character)"
+        let parser = CommonMark.Parser()
+        let text = try #require(parser.located(source).extents.last)
+        let width = character.utf8.count
+        func part(_ range: Range<Int>) -> String? {
+            parser.extent(of: range, of: text, in: source)?.text(in: source)
+        }
+        #expect(part(0..<width) == character)
+        #expect(part(width..<width + 1) == "a")
+        #expect(part(width..<2 * width + 2) == "a\(character)b")
+        #expect(part(width + 1..<2 * width + 1) == character)
+        #expect(part(2 * width + 1..<2 * width + 2) == "b")
+        #expect(part(2 * width + 2..<3 * width + 2) == character)
+        #expect(part(0..<3 * width + 3) == nil)
+    }
+
+    @Test
+    func `a part behind a replaced NUL has its own place`() throws {
+        let source = "> \0a\0é"
+        let parser = CommonMark.Parser()
+        let text = try #require(parser.located(source).extents.last)
+        func part(_ range: Range<Int>) -> String? {
+            parser.extent(of: range, of: text, in: source)?.text(in: source)
+        }
+        #expect(part(0..<3) == "\0")
+        #expect(part(3..<4) == "a")
+        #expect(part(4..<7) == "\0")
+        #expect(part(7..<9) == "é")
+        #expect(part(0..<10) == nil)
+    }
+
+    @Test
+    func `the spaces at the end of a text are found behind a character of several bytes`() throws {
+        let source = "é &amp;  *b*"
+        let parser = CommonMark.Parser()
+        let text = try #require(parser.located(source).extents.dropFirst().first)
+        func part(_ range: Range<Int>) -> String? {
+            parser.extent(of: range, of: text, in: source)?.text(in: source)
+        }
+        #expect(part(0..<2) == "é")
+        #expect(part(3..<5) == "&amp; ")
+        #expect(part(5..<6) == " ")
+        #expect(part(0..<7) == nil)
+    }
+
     @Test
     func `a located value is equal by its value and its extents`() {
         let document = CommonMark.Parser().located("a")

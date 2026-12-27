@@ -785,7 +785,7 @@ extension CommonMark.Parser.Inlines {
             let piece = pieces[tail]
             let count =
                 switch piece.kind {
-                case .text(let start, let end): Text.string(Scan.part(bytes, Scan.range(start, end))).utf8.count
+                case .text(let start, let end): Text.count(Scan.part(bytes, Scan.range(start, end)))
                 case .string(let text): text.utf8.count
                 default: 0
                 }
