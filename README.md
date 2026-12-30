@@ -4,13 +4,21 @@ Markdown read as the CommonMark Spec 0.31.2 defines it, with points where extens
 
 Class: standard.
 
-Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €2,000 a year.
 
 ## Install
 
 - `.package(url: "https://github.com/rule-codes/commonmark", branch: "main")`
 - `.product(name: "CommonMark", package: "commonmark")`
 - `.product(name: "CommonMark Test Support", package: "commonmark")`
+
+Module `Either` here has the same name as the one of pointfreeco/swift-prelude; to use both, write:
+
+`.product(name: "Either", package: "swift-prelude", moduleAliases: ["Either": "PointFreeEither"])`
+
+Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; to use both, write:
+
+`.product(name: "Tagged", package: "swift-tagged", moduleAliases: ["Tagged": "PointFreeTagged"])`
 
 ## Products
 
@@ -62,3 +70,8 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `CommonMark.Node` (enum)
 - `CommonMark.Parser` (struct)
 - `CommonMark.Parser.Punctuation` (enum)
+
+### CommonMark_Test_Support
+
+- `CommonMark.Specification` (enum)
+- `CommonMark.Specification.Example` (struct)
