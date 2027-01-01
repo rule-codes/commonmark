@@ -78,114 +78,93 @@
   },
   {
     "place": "Sources/CommonMark/CommonMark.HTML.Fragment.swift node index",
-    "digest": "1aefb08349921c1f-d911914b52fd91ac",
+    "digest": "dd07f1ce1019cd17-9809d12d31e8e57d",
     "claim": "precondition",
     "reason": "Collection asks for index(after:) and subscript(_:), and neither can fail nor give nothing. Both need an index of an element, as every collection does. An exit test holds the first index past the end for each.",
-    "writer": 9610
+    "writer": 11725
   },
   {
     "place": "Sources/CommonMark/Array.swift node index",
-    "digest": "8290beaec74d2eee-142022d5a564ba4a",
+    "digest": "3128d8057584f12f-504917919f0627bb",
     "claim": "safe",
     "reason": "A child comes only from Children.next(in:), whose index starts at the lower bound of a range, stays below its end and never goes down. The ranges are 0..<nodes.count, the output of one extension block from its mark on, with that mark as base, and the inner ranges of a child, which Node.end(at:within:) keeps inside the range they come from.",
-    "writer": 9610
+    "writer": 11725
   },
   {
     "place": "Sources/CommonMark/CommonMark.Document.swift extents index",
-    "digest": "8f3a0b8c090d09c1-b0e55dc82f0c7fa7",
+    "digest": "6be7c6bf6459b022-967ed82affdbc9f1",
     "claim": "safe",
     "reason": "A child comes only from Children.next(in:), whose index starts at the lower bound of a range, stays below its end and never goes down. The ranges are 0..<nodes.count, the output of one extension block from its mark on, with that mark as base, and the inner ranges of a child, which Node.end(at:within:) keeps inside the range they come from. There are as many extents as nodes: init(_:extents:lines:) refuses any other number, Parser.located(_:) hands over an Output, whose append(_:_:) adds an extent with each node of a located document, and Output.inlines() and Blocks.finish(_:of:_:into:) take the range from the extents or from such an Output.",
-    "writer": 9610
+    "writer": 11725
   },
   {
     "place": "Sources/CommonMark/CommonMark.HTML.Builder.swift open index",
-    "digest": "5cf923a269a3ec4a-b0763bf204f269be",
+    "digest": "d5a73193b9c969c2-321351816ae0de26",
     "claim": "safe",
     "reason": "index is the count before leaf(_:) appends the element, so the element stands there. The content closures are those of CommonMark.HTML.write and code(info:text:into:), and a Builder offers them only open, leaf and append, which add nodes and remove none.",
-    "writer": 9610
+    "writer": 11725
   },
   {
     "place": "Sources/CommonMark/CommonMark.Node.Children.swift end index",
-    "digest": "daa2bac21c3c79a3-eb2068b5ca64af33",
+    "digest": "7a35c3126d6abedc-2aaa84ec33d00ec9",
     "claim": "safe",
     "reason": "next(in:) and count(in:) ask only where index is below end, and index starts at the lower bound and never goes down. The ranges are 0..<nodes.count, the output of one extension block from its mark on, with that mark as base, and the inner ranges of a child, which Node.end(at:within:) keeps inside the range they come from.",
-    "writer": 9610
+    "writer": 11725
   },
   {
     "place": "Sources/CommonMark/CommonMark.Parser.Origin.swift position index",
-    "digest": "a7c0c1cd8c94d5db-7e9742431e1db948",
+    "digest": "b2a6a251014cff63-93c528bfb24919d6",
     "claim": "safe",
     "reason": "low starts at 0 and high at runs.count, and the loop runs only while high - low is above 1. So middle lies above low and below high, which is at most runs.count.",
-    "writer": 9610
+    "writer": 11725
   },
   {
     "place": "Sources/CommonMark/CommonMark.Parser.Origin.swift range precondition",
-    "digest": "ac3b2b0fe9749569-487e3b6959ba0372",
+    "digest": "ce37b49c3bb3d812-e4bb1915f187bbf0",
     "claim": "safe",
     "reason": "Text.Range refuses only an end before its start, and every caller hands over a start at or before the end: Origin.range(_:_:) and Blocks.extent(of:_:) take max(start, end), Output.range(_:over:) the greater end, Extension.Line.range(of:) and Parser.extent(of:of:in:) the bounds of a Range moved by one number, and Inlines.extent(_:_:_:) two places of an origin whose runs only go up: Blocks.add(_:to:_:) records the lines in their order, and Passage.place(at:) gives up the origin where a line would go back.",
-    "writer": 9610
+    "writer": 11725
   },
   {
     "place": "Sources/CommonMark/CommonMark.Parser.Output.swift extend index",
-    "digest": "36741189a40a940d-cec57f72213a503c",
+    "digest": "2948d10195438c61-5132eb00fdf2df11",
     "claim": "safe",
     "reason": "The guard above has found an extent at last, a child that Blocks.emitChildren(of:_:into:) emitted after the node at index was opened. In a located document each node has its extent, for append(_:_:) adds both, so the extent at the lower index exists too.",
-    "writer": 9610
+    "writer": 11725
   },
   {
     "place": "Sources/CommonMark/CommonMark.Parser.Scan.swift part index",
-    "digest": "2012c3652eea6965-f7977be2651d0c89",
+    "digest": "cab7368b636f623a-de704f1421b21a2e",
     "claim": "safe",
     "reason": "Every caller hands over a range of the span it names. Input.range(from:) and Input.run end at an index that is at most the count, and a label, destination, title or address lies inside what they read; the ranges of Blocks end at lineEnd, at lineNext or at scratch.count, all at most the count; Inlines takes positions it has read; Scan.trimmedEnd only lowers the count; Extension.Line.part(_:) and Parser.extent(of:of:in:) test the range first.",
-    "writer": 9610
+    "writer": 11725
   },
   {
     "place": "Sources/CommonMark/CommonMark.Parser.Small.swift subscript index",
-    "digest": "b6c2b527b10d0445-9d7a2873a3709c4a",
+    "digest": "bac7721477f48aa9-194997f8c0c5eb50",
     "claim": "safe",
     "reason": "A Small starts empty and its elements stand at 0..<count: append(_:) is the only way to a higher count and writes the element it counts, truncate(to:) only lowers it. Every caller hands over an index that lies there: one that count gave before an append, as Blocks.add(_:to:at:_:), Blocks.insert(_:before:), Inlines.insert(_:_:_:after:), Inlines.delimiter(_:) and Output.open(_:_:) do, one of indices, or count - 1 where last or a guard says that the Small is not empty. The links between nodes, pieces and runs hold only such an index, and truncate(to:) is called only on brackets, stacks and an Output, to whose elements no link remains.",
-    "writer": 9610
+    "writer": 11725
   },
   {
     "place": "Sources/CommonMark/CommonMark.Parser.Small.swift subscript index",
-    "digest": "6f8c23fbd4c813da-9d7a2873a3709c4a",
+    "digest": "1f6573201b7fa555-194997f8c0c5eb50",
     "claim": "safe",
     "reason": "A Small starts empty and its elements stand at 0..<count: append(_:) is the only way to a higher count and writes the element it counts, truncate(to:) only lowers it. Every caller hands over an index that lies there: one that count gave before an append, as Blocks.add(_:to:at:_:), Blocks.insert(_:before:), Inlines.insert(_:_:_:after:), Inlines.delimiter(_:) and Output.open(_:_:) do, one of indices, or count - 1 where last or a guard says that the Small is not empty. The links between nodes, pieces and runs hold only such an index, and truncate(to:) is called only on brackets, stacks and an Output, to whose elements no link remains. While isSpilled is false the count is at most 8, the length of inline.",
-    "writer": 9610
+    "writer": 11725
   },
   {
     "place": "Sources/CommonMark/CommonMark.Parser.Small.swift subscript index",
-    "digest": "b4c1d5ec6ba854a8-9d7a2873a3709c4a",
+    "digest": "76c5cfa666ca99ef-194997f8c0c5eb50",
     "claim": "safe",
     "reason": "A Small starts empty and its elements stand at 0..<count: append(_:) is the only way to a higher count and writes the element it counts, truncate(to:) only lowers it. Every caller hands over an index that lies there: one that count gave before an append, as Blocks.add(_:to:at:_:), Blocks.insert(_:before:), Inlines.insert(_:_:_:after:), Inlines.delimiter(_:) and Output.open(_:_:) do, one of indices, or count - 1 where last or a guard says that the Small is not empty. The links between nodes, pieces and runs hold only such an index, and truncate(to:) is called only on brackets, stacks and an Output, to whose elements no link remains.",
-    "writer": 9610
+    "writer": 11725
   },
   {
     "place": "Sources/CommonMark/CommonMark.Parser.Small.swift subscript index",
-    "digest": "a0beb6660df78566-9d7a2873a3709c4a",
+    "digest": "14d226f4b3709083-194997f8c0c5eb50",
     "claim": "safe",
     "reason": "A Small starts empty and its elements stand at 0..<count: append(_:) is the only way to a higher count and writes the element it counts, truncate(to:) only lowers it. Every caller hands over an index that lies there: one that count gave before an append, as Blocks.add(_:to:at:_:), Blocks.insert(_:before:), Inlines.insert(_:_:_:after:), Inlines.delimiter(_:) and Output.open(_:_:) do, one of indices, or count - 1 where last or a guard says that the Small is not empty. The links between nodes, pieces and runs hold only such an index, and truncate(to:) is called only on brackets, stacks and an Output, to whose elements no link remains. While isSpilled is false the count is at most 8, the length of inline.",
-    "writer": 9610
-  },
-  {
-    "place": "Sources/CommonMark/CommonMark.HTML.Fragment.swift index call",
-    "digest": "989ba4767996a2dd-a5ddce551685b787",
-    "claim": "precondition",
-    "reason": "Collection asks for index(after:), which can neither fail nor give nothing, and needs an index of an element, as every collection does. An exit test holds the first index past the end.",
-    "writer": 9610
-  },
-  {
-    "place": "Sources/CommonMark/CommonMark.HTML.Fragment.swift subscript call",
-    "digest": "f3a7679397d189dc-570469e5f66dc72f",
-    "claim": "precondition",
-    "reason": "Collection asks for subscript(_:), which can neither fail nor give nothing, and needs an index of an element, as every collection does. An exit test holds the first index past the end.",
-    "writer": 9610
-  },
-  {
-    "place": "Sources/CommonMark/CommonMark.HTML.Fragment.swift subscript call",
-    "digest": "c8f5ed9196bca288-570469e5f66dc72f",
-    "claim": "safe",
-    "reason": "The switch above has read node(at: position), which stops the program for an index without an element. So position is the index of an element here, and index(after:) needs nothing else.",
-    "writer": 9610
+    "writer": 11725
   }
 ]
