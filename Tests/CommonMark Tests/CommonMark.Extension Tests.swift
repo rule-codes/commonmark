@@ -110,7 +110,7 @@ struct `CommonMark.Extension Tests` {
         #expect(inlines("~~a~~", pairing: Cardinal.zero) == [Self.paragraph("~~a~~")])
         #expect(inlines("~~a~~", pairing: 3) == [Self.paragraph("~~a~~")])
         #expect(inlines("b ~~~a~~", pairing: 3) == [Self.paragraph("b ~~~a~~")])
-        #expect(inlines("~~a~~", pairing: Cardinal(UInt.max)) == [Self.paragraph("~~a~~")])
+        #expect(inlines("~~a~~", pairing: Cardinal.max) == [Self.paragraph("~~a~~")])
     }
 
     static func inlines(_ bytes: [Byte]) -> [CommonMark.Inline] {

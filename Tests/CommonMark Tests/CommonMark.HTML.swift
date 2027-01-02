@@ -139,9 +139,9 @@ extension CommonMark.HTML {
             if isAlphanumeric(byte) || safe.contains(byte) {
                 result.append(byte)
             } else if byte == .ascii.ampersand {
-                result.append(contentsOf: [Byte](utf8: "&amp;"))
+                result.append(utf8: "&amp;")
             } else if byte == .ascii.apostrophe {
-                result.append(contentsOf: [Byte](utf8: "&#x27;"))
+                result.append(utf8: "&#x27;")
             } else {
                 result.append(.ascii.percentSign)
                 for nibble in [byte.bitPattern >> 4, byte.bitPattern & 0x0F] {
