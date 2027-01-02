@@ -17,6 +17,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/ascii", branch: "main"),
+        .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/parser", branch: "main"),
         .package(url: "https://github.com/rule-codes/text", branch: "main"),
@@ -37,7 +38,9 @@ let package = Package(
         .target(
             name: "CommonMark Test Support",
             dependencies: [
-                .target(name: "CommonMark")
+                .target(name: "CommonMark"),
+                .product(name: "Byte Test Support", package: "byte"),
+                .product(name: "Cardinal", package: "cardinal"),
             ],
             path: "Tests/Support"
         ),
